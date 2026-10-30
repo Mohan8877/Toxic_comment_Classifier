@@ -1,13 +1,82 @@
 from __future__ import annotations
 
 import math
+import sys
+from pathlib import Path
 from typing import Any
 
 import streamlit as st
 
+ROOT_DIR = Path(__file__).resolve().parents[1]
+if str(ROOT_DIR) not in sys.path:
+    sys.path.insert(0, str(ROOT_DIR))
+
 from src.config import LABELS
 from src.metrics import calculate_toxicity_score, determine_moderation_action
 from src.predict import load_model, load_tokenizer, predict_comment
+
+
+def get_label_order(categories: dict[str, Any]) -> list[str]:
+    if not isinstance(categories, dict):
+        raise ValueError("Prediction categories must be a dictionary.")
+    ordered: list[str] = []
+    for label in LABELS:
+        if label in categories:
+            ordered.append(label)
+    if len(ordered) != len(LABELS):
+        raise ValueError(f"Expected six category labels, received {len(ordered)}.")
+    return ordered
+
+
+def normalize_categories(categories: dict[str, Any]) -> dict[str, float]:
+    ordered_labels = get_label_order(categories)
+    normalized: dict[str, float] = {}
+    for label in ordered_labels:
+        value = categories.get(label)
+        if not isinstance(value, (int, float)) or isinstance(value, bool):
+            raise ValueError(f"Category '{label}' must be numeric.")
+        numeric = float(value)
+        if not math.isfinite(numeric):
+            raise ValueError(f"Category '{label}' must be finite.")
+        if numeric < 0.0 or numeric > 1.0:
+            raise ValueError(f"Category '{label}' must be in [0, 1].")
+        normalized[label] = numeric
+    return normalized
+
+
+def validate_prediction_payload(payload: object) -> dict[str, Any]:
+    if not isinstance(payload, dict):
+        raise ValueError("Prediction response must be a JSON object.")
+    if "categories" not in payload:
+        raise ValueError("Prediction response is missing the 'categories' field.")
+
+    categories = normalize_categories(payload["categories"])
+    is_toxic = payload.get("is_toxic")
+    if not isinstance(is_toxic, bool):
+        raise ValueError("Prediction response is missing a valid boolean 'is_toxic' value.")
+
+    toxicity_score = payload.get("toxicity_score")
+    if not isinstance(toxicity_score, (int, float)) or isinstance(toxicity_score, bool):
+        raise ValueError("Prediction response is missing a valid numeric 'toxicity_score'.")
+    toxicity_score = float(toxicity_score)
+    if not math.isfinite(toxicity_score):
+        raise ValueError("toxicity_score must be finite.")
+
+    moderation_action = payload.get("moderation_action")
+    if not isinstance(moderation_action, str):
+        raise ValueError("Prediction response is missing a valid 'moderation_action'.")
+
+    model_version = payload.get("model_version", "unknown")
+    if not isinstance(model_version, str):
+        model_version = str(model_version)
+
+    return {
+        "is_toxic": is_toxic,
+        "toxicity_score": toxicity_score,
+        "moderation_action": moderation_action,
+        "model_version": model_version,
+        "categories": categories,
+    }
 
 
 @st.cache_resource(show_spinner=False)
@@ -31,26 +100,6 @@ def run_local_inference(comment: str) -> dict[str, Any]:
         "model_version": "distilbert_tuned_experimental",
         "categories": categories,
     }
-
-
-def normalize_categories(categories: dict[str, Any]) -> dict[str, float]:
-    if not isinstance(categories, dict):
-        raise ValueError("Prediction categories must be a dictionary.")
-
-    ordered: dict[str, float] = {}
-    for label in LABELS:
-        if label not in categories:
-            raise ValueError(f"Expected label '{label}' in prediction payload.")
-        value = categories[label]
-        if not isinstance(value, (int, float)) or isinstance(value, bool):
-            raise ValueError(f"Category '{label}' must be numeric.")
-        numeric = float(value)
-        if not math.isfinite(numeric):
-            raise ValueError(f"Category '{label}' must be finite.")
-        if numeric < 0.0 or numeric > 1.0:
-            raise ValueError(f"Category '{label}' must be in [0, 1].")
-        ordered[label] = numeric
-    return ordered
 
 
 def render_category_probabilities(categories: dict[str, float]) -> None:
