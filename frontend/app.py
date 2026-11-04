@@ -16,15 +16,6 @@ from src.metrics import calculate_toxicity_score, determine_moderation_action
 from src.predict import load_model, load_tokenizer, predict_comment
 
 
-SAMPLE_COMMENTS = [
-    "I love this project and it is very useful.",
-    "You are stupid and useless.",
-    "I will destroy you and your family.",
-    "This is a racist comment targeting immigrants.",
-    "Thanks for the help, really appreciate it.",
-]
-
-
 def get_label_order(categories: dict[str, Any]) -> list[str]:
     if not isinstance(categories, dict):
         raise ValueError("Prediction categories must be a dictionary.")
@@ -112,69 +103,54 @@ def run_local_inference(comment: str) -> dict[str, Any]:
 
 
 def render_category_probabilities(categories: dict[str, float]) -> None:
-    st.subheader("Toxicity breakdown")
+    st.subheader("Six-label toxicity probabilities")
     for label in LABELS:
         value = float(categories[label])
         label_text = label.replace("_", " ").title()
-        status = "Positive" if value >= 0.5 else "Below threshold"
+        status = "positive" if value >= 0.5 else "below threshold"
         st.markdown(f"**{label_text}**")
         st.progress(min(max(value, 0.0), 1.0), text=f"{value * 100:.1f}%  •  {status}")
 
 
 def render_model_notice() -> None:
-    st.caption("Model: experimental DistilBERT checkpoint from `models/distilbert_experiments/exp_v1_tuned/`")
-    st.caption("This is a local research model and should be reviewed before production use.")
+    st.caption("Model: tuned experimental DistilBERT checkpoint loaded directly from models/distilbert_experiments/exp_v1_tuned/")
+    st.info("This checkpoint is experimental and should be treated as a local integration model rather than a production-ready classifier.")
 
 
-def render_sidebar() -> None:
+def main() -> None:
+    st.set_page_config(page_title="Toxic Comment Classification System", page_icon="🚦", layout="wide")
+    st.title("Toxic Comment Classification System")
+    st.caption("AI-powered toxicity detection for moderation and review workflows.")
+    render_model_notice()
+
     with st.sidebar:
-        st.markdown("### Moderation tool")
-        st.caption("Local inference with the tuned DistilBERT checkpoint.")
-        render_model_notice()
+        st.markdown("### Runtime")
+        st.caption("Inference runs locally in the Streamlit app with the tuned DistilBERT checkpoint.")
+        st.caption("No separate FastAPI server is required on Streamlit Community Cloud.")
 
-        st.markdown("### Quick samples")
-        for sample in SAMPLE_COMMENTS:
-            if st.button(sample[:36] + ("..." if len(sample) > 36 else ""), key=f"sample_{hash(sample)}", use_container_width=True):
-                st.session_state["comment"] = sample
-                st.rerun()
-
-        st.markdown("### Info")
-        st.caption("Decision rule: overall toxicity score >= 0.5 is treated as toxic.")
-        st.caption("Moderation action is derived from the maximum category probability.")
-
-
-def render_header() -> None:
-    st.title(":shield: Toxic Comment Classifier")
-    st.caption("Analyze comments for toxic, abusive, threatening, or hateful language.")
-
-
-def render_input_panel() -> str:
-    with st.container(border=True):
-        st.markdown("### Enter a comment")
+    left_col, right_col = st.columns([2, 1])
+    with left_col:
+        st.markdown("### Analyze a comment")
         user_comment = st.text_area(
-            "Comment text",
+            "Comment",
             value=st.session_state.get("comment", ""),
             height=220,
             max_chars=5000,
-            placeholder="Type or paste a message to review...",
-            label_visibility="collapsed",
+            placeholder="Enter a comment to analyze for toxic content.",
         )
         st.session_state["comment"] = user_comment
 
         char_count = len(user_comment)
         st.caption(f"{char_count}/5000 characters")
 
-        form_cols = st.columns([1, 1, 1])
-        with form_cols[0]:
-            analyze_clicked = st.button("Analyze comment", type="primary", use_container_width=True, disabled=not user_comment.strip() or len(user_comment.strip()) > 5000)
-        with form_cols[1]:
-            clear_clicked = st.button("Clear", use_container_width=True)
-        with form_cols[2]:
-            st.button("Use sample", use_container_width=True, disabled=True)
+        analyze_disabled = not user_comment.strip() or len(user_comment.strip()) > 5000
+        analyze_clicked = st.button("Analyze Comment", type="primary", disabled=analyze_disabled)
+        reset_clicked = st.button("Reset")
 
-        if clear_clicked:
-            st.session_state.pop("comment", None)
-            st.session_state.pop("result", None)
+        if reset_clicked:
+            for key in ["comment", "result"]:
+                if key in st.session_state:
+                    del st.session_state[key]
             st.rerun()
 
         if analyze_clicked:
@@ -194,70 +170,43 @@ def render_input_panel() -> str:
                         st.error(f"Unexpected prediction error: {exc}")
                         st.session_state["result"] = {"error": True, "message": str(exc)}
 
-    return user_comment
-
-
-def render_summary(result: dict[str, Any]) -> None:
-    st.markdown("### Result")
-    overall_status = "Toxic" if result.get("is_toxic") else "Non-toxic"
-    score = float(result.get("toxicity_score", 0.0))
-    action = result.get("moderation_action", "unknown")
-    status_color = "#e76f51" if result.get("is_toxic") else "#2ec27e"
-
-    with st.container(border=True):
-        st.markdown(
-            f"<div style='padding: 0.5rem 0;'><strong>Status:</strong> <span style='color:{status_color}; font-weight:700;'>{overall_status}</span><br>"
-            f"<strong>Overall score:</strong> {score:.4f}<br>"
-            f"<strong>Moderation action:</strong> {action}</div>",
-            unsafe_allow_html=True,
-        )
-
-    col1, col2, col3 = st.columns(3)
-    with col1:
-        st.metric("Toxicity score", f"{score:.4f}")
-    with col2:
-        st.metric("Decision", overall_status)
-    with col3:
-        st.metric("Action", action)
-
-    render_category_probabilities(result["categories"])
-
-    with st.expander("Detailed prediction payload"):
-        st.json({k: v for k, v in result.items() if k != "categories"})
-        st.json(result["categories"])
-
-
-def main() -> None:
-    st.set_page_config(page_title="Toxic Comment Classifier", page_icon=":shield:", layout="wide")
-    render_header()
-    render_sidebar()
-
-    left_col, right_col = st.columns([1.7, 1.1])
-    with left_col:
-        render_input_panel()
     with right_col:
         st.markdown("### Overview")
-        st.write("This moderation dashboard checks comments for six types of toxicity and combines them into one overall risk score.")
-        with st.container(border=True):
+        st.write("This interface runs the existing DistilBERT model directly in Streamlit and displays the six toxicity probabilities returned by the checkpoint.")
+        with st.expander("Six toxicity categories"):
             categories = {
-                "toxic": "General toxicity or harmful language.",
-                "severe_toxic": "Very abusive or hostile content.",
-                "obscene": "Offensive or profanity-heavy language.",
-                "threat": "Threatening or violent intent.",
-                "insult": "Insulting or demeaning statements.",
+                "toxic": "General toxicity or aggressive, harmful language.",
+                "severe_toxic": "Severe or highly abusive content.",
+                "obscene": "Profanity or explicit offensive language.",
+                "threat": "Threatening or violent language.",
+                "insult": "Insulting or demeaning content.",
                 "identity_hate": "Hate speech targeting a protected identity.",
             }
             for key, description in categories.items():
                 st.markdown(f"- **{key.replace('_', ' ').title()}**: {description}")
 
-        st.markdown("### Model note")
-        st.caption("The model is tuned for local moderation and works best on direct, explicit toxic language.")
-
     result = st.session_state.get("result")
     if result and result.get("error"):
         st.warning(result.get("message", "The prediction request failed."))
     elif result:
-        render_summary(result)
+        st.markdown("---")
+        st.subheader("Prediction summary")
+        overall_status = "Toxic" if result.get("is_toxic") else "Non-toxic"
+        score = float(result.get("toxicity_score", 0.0))
+        status_color = "#d94f70" if result.get("is_toxic") else "#2ecc71"
+        st.markdown(
+            f"<div style='padding: 1rem; border-left: 6px solid {status_color}; background: rgba(255,255,255,0.02); border-radius: 8px;'>"
+            f"<strong>Status:</strong> {overall_status}<br>"
+            f"<strong>Overall score:</strong> {score:.4f}<br>"
+            f"<strong>Moderation action:</strong> {result.get('moderation_action', 'unknown')}"
+            f"</div>",
+            unsafe_allow_html=True,
+        )
+        render_category_probabilities(result["categories"])
+
+        with st.expander("Detailed prediction payload"):
+            st.json({k: v for k, v in result.items() if k != "categories"})
+            st.json(result["categories"])
 
 
 if __name__ == "__main__":

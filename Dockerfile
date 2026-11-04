@@ -41,6 +41,7 @@ RUN python -m pip install --timeout 180 --retries 5 --no-cache-dir -r requiremen
 COPY . /app
 
 RUN useradd --create-home --shell /bin/bash appuser && \
+    mkdir -p /app/data && \
     chown -R appuser:appuser /app
 
 USER appuser
