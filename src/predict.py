@@ -5,7 +5,7 @@ from typing import Any
 
 import numpy as np
 import torch
-from transformers import DistilBertForSequenceClassification, DistilBertTokenizerFast
+from transformers import AutoTokenizer, DistilBertForSequenceClassification
 
 from src.config import LABELS, MODEL_INPUT_LENGTH, MODEL_PATH, TOKENIZER_PATH
 from src.preprocessing import preprocess_text
@@ -43,7 +43,7 @@ def load_tokenizer() -> Any:
     global _tokenizer
     if _tokenizer is None:
         try:
-            _tokenizer = DistilBertTokenizerFast.from_pretrained(TOKENIZER_PATH)
+            _tokenizer = AutoTokenizer.from_pretrained(TOKENIZER_PATH)
         except Exception as exc:  # pragma: no cover - defensive wrapper for real runtime errors
             raise ValueError(
                 f"Unable to load tokenizer from '{TOKENIZER_PATH}'. Confirm the tokenizer files match the model checkpoint."
@@ -71,6 +71,7 @@ def _encode_comment(comment: str):
         padding="max_length",
         max_length=MODEL_INPUT_LENGTH,
         return_tensors="pt",
+        return_token_type_ids=False,
     )
 
 

@@ -15,4 +15,4 @@ class CommentPrediction(Base):
     toxicity_score = Column(Float, nullable=False)
     categories = Column(JSON, nullable=False)
     moderation_status = Column(String, default="pending")
-    created_at = Column(DateTime, default=datetime.datetime.utcnow)
+    created_at = Column(DateTime, default=lambda: datetime.datetime.now(datetime.timezone.utc))

@@ -1,10 +1,12 @@
 from __future__ import annotations
 
 import math
+import os
 import sys
 from pathlib import Path
 from typing import Any
 
+import requests
 import streamlit as st
 
 ROOT_DIR = Path(__file__).resolve().parents[1]
@@ -12,8 +14,8 @@ if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
 from src.config import LABELS
-from src.metrics import calculate_toxicity_score, determine_moderation_action
-from src.predict import load_model, load_tokenizer, predict_comment
+
+API_URL = os.getenv("API_URL", "http://localhost:8000").rstrip("/")
 
 
 def get_label_order(categories: dict[str, Any]) -> list[str]:
@@ -79,27 +81,32 @@ def validate_prediction_payload(payload: object) -> dict[str, Any]:
     }
 
 
-@st.cache_resource(show_spinner=False)
-def get_model_runtime() -> tuple[Any, Any]:
-    model = load_model()
-    tokenizer = load_tokenizer()
-    model.to("cpu")
-    model.eval()
-    return model, tokenizer
+def call_prediction_api(comment: str) -> dict[str, Any]:
+    if not isinstance(comment, str):
+        raise TypeError("Comment must be a string.")
+    trimmed = comment.strip()
+    if not trimmed:
+        raise ValueError("Comment text cannot be empty.")
+    if len(trimmed) > 5000:
+        raise ValueError("Comment text exceeds the maximum supported length of 5000 characters.")
 
+    endpoint = f"{API_URL}/predict"
+    try:
+        response = requests.post(endpoint, json={"comment": trimmed}, timeout=20)
+    except requests.exceptions.RequestException as exc:
+        raise RuntimeError(f"Unable to reach the prediction API at {endpoint}: {exc}") from exc
 
-@st.cache_data(show_spinner=False)
-def run_local_inference(comment: str) -> dict[str, Any]:
-    categories = predict_comment(comment)
-    score = calculate_toxicity_score(categories)
-    action = determine_moderation_action(score)
-    return {
-        "is_toxic": score >= 0.5,
-        "toxicity_score": score,
-        "moderation_action": action,
-        "model_version": "distilbert_tuned_experimental",
-        "categories": categories,
-    }
+    try:
+        payload = response.json()
+    except ValueError as exc:
+        raise ValueError(f"API returned invalid JSON for {endpoint}.") from exc
+
+    if response.status_code >= 400:
+        detail = payload.get("detail") if isinstance(payload, dict) else None
+        message = detail if isinstance(detail, str) and detail else response.text
+        raise ValueError(message or f"Prediction request failed with status {response.status_code}.")
+
+    return validate_prediction_payload(payload)
 
 
 def render_category_probabilities(categories: dict[str, float]) -> None:
@@ -113,8 +120,8 @@ def render_category_probabilities(categories: dict[str, float]) -> None:
 
 
 def render_model_notice() -> None:
-    st.caption("Model: tuned experimental DistilBERT checkpoint loaded directly from models/distilbert_experiments/exp_v1_tuned/")
-    st.info("This checkpoint is experimental and should be treated as a local integration model rather than a production-ready classifier.")
+    st.caption("Model: tuned experimental DistilBERT checkpoint served by the FastAPI backend at the configured API_URL.")
+    st.info("Inference runs in the backend service, while the frontend only displays the returned moderation results.")
 
 
 def main() -> None:
@@ -125,8 +132,8 @@ def main() -> None:
 
     with st.sidebar:
         st.markdown("### Runtime")
-        st.caption("Inference runs locally in the Streamlit app with the tuned DistilBERT checkpoint.")
-        st.caption("No separate FastAPI server is required on Streamlit Community Cloud.")
+        st.caption(f"Backend endpoint: {API_URL}")
+        st.caption("The frontend sends HTTP requests to the FastAPI service and never loads the model locally.")
 
     left_col, right_col = st.columns([2, 1])
     with left_col:
@@ -159,11 +166,11 @@ def main() -> None:
             elif len(user_comment.strip()) > 5000:
                 st.warning("The comment exceeds 5000 characters.")
             else:
-                with st.spinner("Loading model and running inference..."):
+                with st.spinner("Sending comment to the API for inference..."):
                     try:
-                        result = run_local_inference(user_comment)
+                        result = call_prediction_api(user_comment)
                         st.session_state["result"] = result
-                    except (TypeError, ValueError, FileNotFoundError) as exc:
+                    except (TypeError, ValueError, RuntimeError) as exc:
                         st.error(f"Prediction failed: {exc}")
                         st.session_state["result"] = {"error": True, "message": str(exc)}
                     except Exception as exc:
@@ -172,7 +179,7 @@ def main() -> None:
 
     with right_col:
         st.markdown("### Overview")
-        st.write("This interface runs the existing DistilBERT model directly in Streamlit and displays the six toxicity probabilities returned by the checkpoint.")
+        st.write("This interface sends comments to the FastAPI backend, which runs the DistilBERT model and returns six toxicity probabilities.")
         with st.expander("Six toxicity categories"):
             categories = {
                 "toxic": "General toxicity or aggressive, harmful language.",

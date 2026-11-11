@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+from contextlib import asynccontextmanager
 
 from fastapi import Depends, FastAPI, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
@@ -19,10 +20,22 @@ init_db()
 logging.basicConfig(level=getattr(logging, LOG_LEVEL.upper(), logging.INFO))
 logger = logging.getLogger("toxic_api")
 
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    try:
+        load_model()
+        logger.info("API startup complete on %s:%s", DEFAULT_API_HOST, DEFAULT_API_PORT)
+    except Exception as exc:
+        logger.warning("Model not ready at startup: %s", exc)
+    yield
+
+
 app = FastAPI(
     title="Toxic Comment Classifier",
     version="1.0.0",
     description="Experimental toxic comment moderation service backed by the tuned DistilBERT checkpoint in models/distilbert_experiments/exp_v1_tuned.",
+    lifespan=lifespan,
 )
 
 app.add_middleware(
@@ -32,15 +45,6 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
-
-
-@app.on_event("startup")
-def startup_event() -> None:
-    try:
-        load_model()
-        logger.info("API startup complete on %s:%s", DEFAULT_API_HOST, DEFAULT_API_PORT)
-    except Exception as exc:
-        logger.warning("Model not ready at startup: %s", exc)
 
 
 @app.get("/", include_in_schema=False)
