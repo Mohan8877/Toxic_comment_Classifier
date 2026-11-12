@@ -23,6 +23,11 @@ ALLOWED_ORIGINS = [origin.strip() for origin in os.getenv("ALLOWED_ORIGINS", "*"
 API_KEY = os.getenv("API_KEY")
 LOG_LEVEL = os.getenv("LOG_LEVEL", "INFO")
 
+TRANSLATION_PROVIDER = os.getenv("TRANSLATION_PROVIDER", "mock")
+TRANSLATION_API_URL = os.getenv("TRANSLATION_API_URL")
+TRANSLATION_API_KEY = os.getenv("TRANSLATION_API_KEY")
+TRANSLATION_TIMEOUT = float(os.getenv("TRANSLATION_TIMEOUT", "20"))
+
 LABELS = [
     "toxic",
     "severe_toxic",

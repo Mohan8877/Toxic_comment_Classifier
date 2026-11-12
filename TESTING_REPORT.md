@@ -413,6 +413,57 @@ docker run -p 8000:8000 --env-file .env toxic-comment-classifier
 docker compose up --build
 ```
 
+## 16. Phase 8 — Final Multilingual V2 Validation
+
+### Objective
+Confirm the additive multilingual V2 extension remains compatible with the original V1 classifier, validates all primary API and frontend regression paths, and is consistent with the repository’s Docker configuration.
+
+### Validation commands executed
+
+```bash
+cd /home/mohan-r220325/Desktop/TOXIC_DL
+source .venv/bin/activate
+pytest -q
+```
+
+Result:
+- 32 passed
+- 3 warnings
+- 0 failed
+
+Docker config check:
+
+```bash
+cd /home/mohan-r220325/Desktop/TOXIC_DL
+docker compose config
+```
+
+Result:
+- Compose configuration parsed successfully in this environment
+- Status: PASS
+
+### Multilingual V2 evidence
+
+Validated behaviors:
+- `/predict/multilingual` accepts non-English input and returns the multilingual metadata payload
+- legacy `/predict-multilingual` alias remains operational
+- unsupported language hints are rejected with HTTP 400 with a clear validation message
+- default translation behavior does not invent credentials and falls back to the mock provider when no explicit provider is configured
+- original V1 `/predict` route remains unchanged and continues to function as before
+
+### Final assessment
+
+The project is in a stable, additive V2 state:
+- V1 behavior is preserved
+- multilingual detection and translation are layered on top of the existing V1 inference path
+- database schema additions are backward compatible
+- API and frontend regression tests pass
+- Docker Compose remains syntactically valid for the local project layout
+
+### Deployment recommendation
+
+This should be treated as a working MVP with validated local behavior, not a fully production-certified deployment. The remaining warnings are dependency-level deprecations and do not block the current feature set.
+
 ## Final Summary
 
 - Project status: Working MVP

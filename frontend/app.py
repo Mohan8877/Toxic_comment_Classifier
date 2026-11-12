@@ -81,6 +81,64 @@ def validate_prediction_payload(payload: object) -> dict[str, Any]:
     }
 
 
+def validate_multilingual_prediction_payload(payload: object) -> dict[str, Any]:
+    if not isinstance(payload, dict):
+        raise ValueError("Multilingual prediction response must be a JSON object.")
+    if "categories" not in payload:
+        raise ValueError("Multilingual prediction response is missing the 'categories' field.")
+
+    categories = normalize_categories(payload["categories"])
+    required_fields = {
+        "original_comment": str,
+        "detected_language": str,
+        "detected_language_code": str,
+        "translated_comment": str,
+        "translation_performed": bool,
+        "translation_provider": str,
+        "toxicity_score": (int, float),
+        "is_toxic": bool,
+        "moderation_action": str,
+        "model_version": str,
+    }
+
+    for field_name, expected_type in required_fields.items():
+        value = payload.get(field_name)
+        if expected_type is str:
+            if not isinstance(value, str):
+                raise ValueError(f"Multilingual response is missing a valid '{field_name}'.")
+        elif expected_type is bool:
+            if not isinstance(value, bool):
+                raise ValueError(f"Multilingual response is missing a valid boolean '{field_name}'.")
+        elif not isinstance(value, expected_type):
+            raise ValueError(f"Multilingual response is missing a valid numeric '{field_name}'.")
+
+    if isinstance(payload.get("toxicity_score"), bool):
+        raise ValueError("toxicity_score must be numeric.")
+
+    toxicity_score = float(payload["toxicity_score"])
+    if not math.isfinite(toxicity_score):
+        raise ValueError("toxicity_score must be finite.")
+
+    language_confidence = payload.get("language_confidence")
+    if language_confidence is not None and (not isinstance(language_confidence, (int, float)) or isinstance(language_confidence, bool)):
+        raise ValueError("language_confidence must be numeric or null.")
+
+    return {
+        "original_comment": payload["original_comment"],
+        "detected_language": payload["detected_language"],
+        "detected_language_code": payload["detected_language_code"],
+        "language_confidence": None if language_confidence is None else float(language_confidence),
+        "translated_comment": payload["translated_comment"],
+        "translation_performed": payload["translation_performed"],
+        "translation_provider": payload["translation_provider"],
+        "toxicity_score": toxicity_score,
+        "is_toxic": payload["is_toxic"],
+        "moderation_action": payload["moderation_action"],
+        "model_version": payload["model_version"],
+        "categories": categories,
+    }
+
+
 def call_prediction_api(comment: str) -> dict[str, Any]:
     if not isinstance(comment, str):
         raise TypeError("Comment must be a string.")
@@ -107,6 +165,34 @@ def call_prediction_api(comment: str) -> dict[str, Any]:
         raise ValueError(message or f"Prediction request failed with status {response.status_code}.")
 
     return validate_prediction_payload(payload)
+
+
+def call_multilingual_prediction_api(comment: str) -> dict[str, Any]:
+    if not isinstance(comment, str):
+        raise TypeError("Comment must be a string.")
+    trimmed = comment.strip()
+    if not trimmed:
+        raise ValueError("Comment text cannot be empty.")
+    if len(trimmed) > 5000:
+        raise ValueError("Comment text exceeds the maximum supported length of 5000 characters.")
+
+    endpoint = f"{API_URL}/predict/multilingual"
+    try:
+        response = requests.post(endpoint, json={"comment": trimmed}, timeout=20)
+    except requests.exceptions.RequestException as exc:
+        raise RuntimeError(f"Unable to reach the multilingual prediction API at {endpoint}: {exc}") from exc
+
+    try:
+        payload = response.json()
+    except ValueError as exc:
+        raise ValueError(f"Multilingual API returned invalid JSON for {endpoint}.") from exc
+
+    if response.status_code >= 400:
+        detail = payload.get("detail") if isinstance(payload, dict) else None
+        message = detail if isinstance(detail, str) and detail else response.text
+        raise ValueError(message or f"Multilingual prediction request failed with status {response.status_code}.")
+
+    return validate_multilingual_prediction_payload(payload)
 
 
 def render_category_probabilities(categories: dict[str, float]) -> None:
@@ -138,6 +224,8 @@ def main() -> None:
     left_col, right_col = st.columns([2, 1])
     with left_col:
         st.markdown("### Analyze a comment")
+        st.caption("Use the standard V1 English flow or the multilingual pipeline for non-English text.")
+        mode = st.radio("Analysis mode", ["V1 English", "Multilingual"], horizontal=True)
         user_comment = st.text_area(
             "Comment",
             value=st.session_state.get("comment", ""),
@@ -155,7 +243,7 @@ def main() -> None:
         reset_clicked = st.button("Reset")
 
         if reset_clicked:
-            for key in ["comment", "result"]:
+            for key in ["comment", "result", "multilingual_result"]:
                 if key in st.session_state:
                     del st.session_state[key]
             st.rerun()
@@ -168,14 +256,30 @@ def main() -> None:
             else:
                 with st.spinner("Sending comment to the API for inference..."):
                     try:
-                        result = call_prediction_api(user_comment)
-                        st.session_state["result"] = result
+                        if mode == "V1 English":
+                            result = call_prediction_api(user_comment)
+                            st.session_state["result"] = result
+                            st.session_state["multilingual_result"] = None
+                        else:
+                            result = call_multilingual_prediction_api(user_comment)
+                            st.session_state["multilingual_result"] = result
+                            st.session_state["result"] = None
                     except (TypeError, ValueError, RuntimeError) as exc:
                         st.error(f"Prediction failed: {exc}")
-                        st.session_state["result"] = {"error": True, "message": str(exc)}
+                        if mode == "V1 English":
+                            st.session_state["result"] = {"error": True, "message": str(exc)}
+                            st.session_state["multilingual_result"] = None
+                        else:
+                            st.session_state["multilingual_result"] = {"error": True, "message": str(exc)}
+                            st.session_state["result"] = None
                     except Exception as exc:
                         st.error(f"Unexpected prediction error: {exc}")
-                        st.session_state["result"] = {"error": True, "message": str(exc)}
+                        if mode == "V1 English":
+                            st.session_state["result"] = {"error": True, "message": str(exc)}
+                            st.session_state["multilingual_result"] = None
+                        else:
+                            st.session_state["multilingual_result"] = {"error": True, "message": str(exc)}
+                            st.session_state["result"] = None
 
     with right_col:
         st.markdown("### Overview")
@@ -193,6 +297,8 @@ def main() -> None:
                 st.markdown(f"- **{key.replace('_', ' ').title()}**: {description}")
 
     result = st.session_state.get("result")
+    multilingual_result = st.session_state.get("multilingual_result")
+
     if result and result.get("error"):
         st.warning(result.get("message", "The prediction request failed."))
     elif result:
@@ -214,6 +320,45 @@ def main() -> None:
         with st.expander("Detailed prediction payload"):
             st.json({k: v for k, v in result.items() if k != "categories"})
             st.json(result["categories"])
+
+    if multilingual_result and multilingual_result.get("error"):
+        st.warning(multilingual_result.get("message", "The multilingual prediction request failed."))
+    elif multilingual_result:
+        st.markdown("---")
+        st.subheader("Multilingual prediction summary")
+        overall_status = "Toxic" if multilingual_result.get("is_toxic") else "Non-toxic"
+        score = float(multilingual_result.get("toxicity_score", 0.0))
+        status_color = "#d94f70" if multilingual_result.get("is_toxic") else "#2ecc71"
+        st.markdown(
+            f"<div style='padding: 1rem; border-left: 6px solid {status_color}; background: rgba(255,255,255,0.02); border-radius: 8px;'>"
+            f"<strong>Status:</strong> {overall_status}<br>"
+            f"<strong>Detected language:</strong> {multilingual_result.get('detected_language', 'unknown')} ({multilingual_result.get('detected_language_code', 'und')})<br>"
+            f"<strong>Overall score:</strong> {score:.4f}<br>"
+            f"<strong>Moderation action:</strong> {multilingual_result.get('moderation_action', 'unknown')}"
+            f"</div>",
+            unsafe_allow_html=True,
+        )
+
+        st.markdown("### Original comment")
+        st.write(multilingual_result.get("original_comment", ""))
+
+        st.markdown("### Detected language details")
+        st.write({
+            "language": multilingual_result.get("detected_language"),
+            "code": multilingual_result.get("detected_language_code"),
+            "confidence": multilingual_result.get("language_confidence"),
+            "translation_performed": multilingual_result.get("translation_performed"),
+            "provider": multilingual_result.get("translation_provider"),
+        })
+
+        st.markdown("### English translation")
+        st.write(multilingual_result.get("translated_comment", ""))
+
+        render_category_probabilities(multilingual_result["categories"])
+
+        with st.expander("Detailed multilingual prediction payload"):
+            st.json({k: v for k, v in multilingual_result.items() if k != "categories"})
+            st.json(multilingual_result["categories"])
 
 
 if __name__ == "__main__":

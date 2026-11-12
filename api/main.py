@@ -8,12 +8,19 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
 
 from api.dependencies import require_api_key
-from api.schemas import HealthResponse, PredictRequest, PredictResponse
+from api.schemas import (
+    HealthResponse,
+    MultilingualPredictRequest,
+    MultilingualPredictResponse,
+    PredictRequest,
+    PredictResponse,
+)
 from database.crud import create_prediction_record
 from database.session import SessionLocal, init_db
 from src.config import ALLOWED_ORIGINS, DEFAULT_API_HOST, DEFAULT_API_PORT, LOG_LEVEL
 from src.metrics import calculate_toxicity_score, determine_moderation_action, uptime_seconds
 from src.predict import load_model, predict_comment
+from src.multilingual_pipeline import predict_multilingual_comment
 
 init_db()
 
@@ -100,6 +107,61 @@ def predict(req: PredictRequest) -> PredictResponse:
         categories=categories,
         moderation_action=moderation_action,
         model_version="distilbert_tuned_experimental",
+    )
+
+
+@app.post(
+    "/predict-multilingual",
+    response_model=MultilingualPredictResponse,
+    dependencies=[Depends(require_api_key)],
+)
+def predict_multilingual_legacy(req: MultilingualPredictRequest) -> MultilingualPredictResponse:
+    """Backward-compatible alias for the canonical multilingual endpoint."""
+    return predict_multilingual(req)
+
+
+@app.post("/predict/multilingual", response_model=MultilingualPredictResponse, dependencies=[Depends(require_api_key)])
+def predict_multilingual(req: MultilingualPredictRequest) -> MultilingualPredictResponse:
+    try:
+        result = predict_multilingual_comment(req.comment, req.language)
+    except (TypeError, ValueError) as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=f"Multilingual inference failed: {exc}") from exc
+
+    db: Session = SessionLocal()
+    try:
+        try:
+            create_prediction_record(
+                db,
+                comment_text=req.comment,
+                toxicity_score=result["toxicity_score"],
+                categories=result["categories"],
+                moderation_status=result["moderation_action"],
+                original_language=result["detected_language"],
+                language_code=result["detected_language_code"],
+                translated_comment=result["translated_comment"],
+                translation_performed=result["translation_performed"],
+                translation_provider=result["translation_provider"],
+            )
+        except Exception as exc:  # pragma: no cover - defensive fallback
+            logger.warning("Multilingual prediction persistence failed: %s", exc)
+    finally:
+        db.close()
+
+    return MultilingualPredictResponse(
+        original_comment=result["original_comment"],
+        detected_language=result["detected_language"],
+        detected_language_code=result["detected_language_code"],
+        language_confidence=result["language_confidence"],
+        translated_comment=result["translated_comment"],
+        translation_performed=result["translation_performed"],
+        translation_provider=result["translation_provider"],
+        categories=result["categories"],
+        toxicity_score=result["toxicity_score"],
+        is_toxic=result["is_toxic"],
+        moderation_action=result["moderation_action"],
+        model_version=result["model_version"],
     )
 
 
