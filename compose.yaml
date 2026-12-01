@@ -14,7 +14,7 @@ services:
       DATABASE_URL: sqlite:////app/data/toxicity.db
       MODEL_PATH: /app/models/distilbert_experiments/exp_v1_tuned
       TOKENIZER_PATH: /app/models/distilbert_experiments/exp_v1_tuned
-      ALLOWED_ORIGINS: "*"
+      ALLOWED_ORIGINS: "${ALLOWED_ORIGINS:-http://localhost:8501,http://127.0.0.1:8501}"
     ports:
       - "127.0.0.1:8000:8000"
     volumes:

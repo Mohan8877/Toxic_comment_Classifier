@@ -1,4 +1,9 @@
-from frontend.app import get_label_order, normalize_categories, validate_prediction_payload
+from frontend.app import (
+    get_label_order,
+    normalize_categories,
+    validate_multilingual_prediction_payload,
+    validate_prediction_payload,
+)
 
 
 def test_get_label_order_returns_expected_sequence():
@@ -61,3 +66,31 @@ def test_validate_prediction_payload_rejects_missing_or_invalid_fields():
         assert False, "Expected ValueError for missing fields"
     except ValueError:
         pass
+
+
+def test_validate_multilingual_payload_preserves_language_and_persistence_metadata():
+    payload = {
+        "original_comment": "नमस्ते",
+        "detected_language": "Hindi",
+        "detected_language_code": "hi",
+        "language_confidence": 0.99,
+        "translated_comment": "Hello",
+        "translation_performed": True,
+        "translation_provider": "test",
+        "translation_status": "translated",
+        "processing_language": "en",
+        "persistence_status": "saved",
+        "toxicity_score": 0.1,
+        "is_toxic": False,
+        "moderation_action": "allow",
+        "model_version": "distilbert_tuned_experimental",
+        "classified_at": "2026-11-26T12:00:00Z",
+        "categories": {label: 0.1 for label in [
+            "toxic", "severe_toxic", "obscene", "threat", "insult", "identity_hate"
+        ]},
+    }
+    validated = validate_multilingual_prediction_payload(payload)
+    assert validated["original_comment"] == "नमस्ते"
+    assert validated["translation_status"] == "translated"
+    assert validated["processing_language"] == "en"
+    assert validated["persistence_status"] == "saved"

@@ -2,11 +2,18 @@ from __future__ import annotations
 
 from typing import Any
 
-from src.config import LABELS
-from src.language_detection import detect_language
+from src.config import LABELS, SUPPORTED_LANGUAGES
+from src.language_detection import LANGUAGE_ALIASES, detect_language
 from src.metrics import calculate_toxicity_score, determine_moderation_action
 from src.predict import predict_comment
 from src.translation import TranslationError, translate_to_english
+
+
+_NAME_TO_CODE = {
+    name.lower(): code
+    for code, name in LANGUAGE_ALIASES.items()
+    if code != "und"
+}
 
 
 def _normalize_source_language(language: str | None) -> str | None:
@@ -16,25 +23,9 @@ def _normalize_source_language(language: str | None) -> str | None:
     if not value:
         return None
     lowered = value.lower()
-    if lowered in {"english", "en"}:
-        return "en"
-    if lowered == "hindi":
-        return "hi"
-    if lowered == "telugu":
-        return "te"
-    if lowered == "tamil":
-        return "ta"
-    if lowered == "kannada":
-        return "kn"
-    if lowered == "malayalam":
-        return "ml"
-    if lowered == "bengali":
-        return "bn"
-    if lowered == "spanish":
-        return "es"
-    if lowered == "french":
-        return "fr"
-    if len(value) == 2:
+    if lowered in _NAME_TO_CODE:
+        return _NAME_TO_CODE[lowered]
+    if len(lowered) == 2:
         return lowered
     return lowered
 
@@ -49,9 +40,11 @@ def prepare_multilingual_comment(comment: str, language: str | None = None) -> d
 
     detected = detect_language(text)
     source_language_hint = _normalize_source_language(language)
-    if source_language_hint is not None and source_language_hint not in {"en", "hi", "te", "ta", "kn", "ml", "bn", "es", "fr"}:
-        raise ValueError(f"Unsupported source language hint '{language}'.")
+    if source_language_hint is not None and source_language_hint not in SUPPORTED_LANGUAGES:
+        raise ValueError("Unsupported source language hint.")
 
+    if source_language_hint is None and detected.confidence is not None and detected.confidence < 0.55:
+        raise ValueError("Language detection is ambiguous. Select the comment language and retry.")
     detected_language_code = detected.language_code if detected.language_code != "und" else (source_language_hint or "und")
     if source_language_hint is not None:
         detected_language_code = source_language_hint
@@ -69,11 +62,14 @@ def prepare_multilingual_comment(comment: str, language: str | None = None) -> d
 
     if detected_language_code == "und":
         raise ValueError("Unable to reliably detect the language of the submitted comment.")
+    if detected_language_code not in SUPPORTED_LANGUAGES:
+        raise ValueError(f"Detected language '{detected_language_code}' is not currently supported.")
 
-    try:
-        translation = translate_to_english(text, source_language=detected_language_code, skip_if_english=False)
-    except TranslationError as exc:
-        raise ValueError(f"Translation failed: {exc}") from exc
+    # Provider failures propagate distinctly so the API returns 503 without a
+    # classification instead of falling back to untranslated input.
+    translation = translate_to_english(text, source_language=detected_language_code, skip_if_english=False)
+    if translation.translated_text.strip().casefold() == text.casefold():
+        raise TranslationError("Translation provider returned the original text without translating it.")
 
     return {
         "original_comment": text,
@@ -87,18 +83,7 @@ def prepare_multilingual_comment(comment: str, language: str | None = None) -> d
 
 
 def _normalize_language_name(code: str) -> str:
-    mapping = {
-        "en": "English",
-        "hi": "Hindi",
-        "te": "Telugu",
-        "ta": "Tamil",
-        "kn": "Kannada",
-        "ml": "Malayalam",
-        "bn": "Bengali",
-        "es": "Spanish",
-        "fr": "French",
-    }
-    return mapping.get(code, code.title())
+    return LANGUAGE_ALIASES.get(code.lower(), code.title())
 
 
 def predict_multilingual_comment(comment: str, language: str | None = None) -> dict[str, Any]:
@@ -112,7 +97,7 @@ def predict_multilingual_comment(comment: str, language: str | None = None) -> d
     ordered_categories = {}
     for label in LABELS:
         if label not in categories:
-            raise ValueError(f"Missing expected label '{label}' in categories output.")
+            raise RuntimeError(f"Model output is missing expected label '{label}'.")
         ordered_categories[label] = float(categories[label])
 
     return {

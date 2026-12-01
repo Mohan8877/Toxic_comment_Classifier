@@ -39,6 +39,13 @@ def test_empty_text_raises():
         pass
 
 
-def test_code_mixed_text_still_detects_supported_language():
+def test_code_mixed_text_is_reported_as_ambiguous():
     result = detect_language("This is a test and मैं यहाँ हूँ")
-    assert result.language_code in {"en", "hi"}
+    assert result.language_code == "und"
+    assert result.is_supported is False
+
+
+def test_latin_and_unsupported_script_is_not_assumed_to_be_english():
+    result = detect_language("This looks English こんにちは")
+    assert result.language_code == "und"
+    assert result.is_supported is False

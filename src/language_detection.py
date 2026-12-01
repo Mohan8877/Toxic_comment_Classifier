@@ -1,19 +1,45 @@
 from __future__ import annotations
 
 import re
+import unicodedata
 from dataclasses import dataclass
 from typing import Any
 
+from src.config import SUPPORTED_LANGUAGES
+
 LANGUAGE_ALIASES = {
-    "en": "English",
+    # Indian Languages
     "hi": "Hindi",
     "te": "Telugu",
     "ta": "Tamil",
     "kn": "Kannada",
     "ml": "Malayalam",
     "bn": "Bengali",
+    "mr": "Marathi",
+    "gu": "Gujarati",
+    "pa": "Punjabi",
+    "or": "Odia",
+    "ur": "Urdu",
+    "as": "Assamese",
+    "ne": "Nepali",
+    # International Languages
+    "en": "English",
     "es": "Spanish",
     "fr": "French",
+    "de": "German",
+    "it": "Italian",
+    "pt": "Portuguese",
+    "ru": "Russian",
+    "ja": "Japanese",
+    "ko": "Korean",
+    "zh": "Chinese",
+    "ar": "Arabic",
+    "tr": "Turkish",
+    "nl": "Dutch",
+    "pl": "Polish",
+    "vi": "Vietnamese",
+    "th": "Thai",
+    "id": "Indonesian",
     "und": "Unknown",
 }
 
@@ -38,7 +64,47 @@ class LanguageDetectionResult:
         }
 
 
-_SUPPORTED_LANGUAGE_CODES = set(LANGUAGE_ALIASES) - {"und"}
+_SUPPORTED_LANGUAGE_CODES = set(SUPPORTED_LANGUAGES)
+
+
+def _script_languages(text: str) -> set[str]:
+    scripts = set()
+    for char in text:
+        codepoint = ord(char)
+        if 0x0900 <= codepoint <= 0x097F:
+            scripts.add("devanagari")
+        elif 0x0C00 <= codepoint <= 0x0C7F:
+            scripts.add("te")
+        elif 0x0B80 <= codepoint <= 0x0BFF:
+            scripts.add("ta")
+        elif 0x0C80 <= codepoint <= 0x0CFF:
+            scripts.add("kn")
+        elif 0x0D00 <= codepoint <= 0x0D7F:
+            scripts.add("ml")
+        elif 0x0980 <= codepoint <= 0x09FF:
+            scripts.add("bengali_assamese")
+        elif 0x0A80 <= codepoint <= 0x0AFF:
+            scripts.add("gu")
+        elif 0x0A00 <= codepoint <= 0x0A7F:
+            scripts.add("pa")
+        elif 0x0B00 <= codepoint <= 0x0B7F:
+            scripts.add("or")
+        elif 0x0600 <= codepoint <= 0x06FF:
+            scripts.add("arabic_urdu")
+        elif 0x0400 <= codepoint <= 0x04FF:
+            scripts.add("cyrillic")
+        elif 0x3040 <= codepoint <= 0x30FF:
+            scripts.add("ja")
+        elif 0xAC00 <= codepoint <= 0xD7AF:
+            scripts.add("ko")
+        elif 0x4E00 <= codepoint <= 0x9FFF:
+            scripts.add("cjk")
+        elif 0x0E00 <= codepoint <= 0x0E7F:
+            scripts.add("th")
+        elif char.isalpha():
+            name = unicodedata.name(char, "")
+            scripts.add("latin" if "LATIN" in name else "other")
+    return scripts
 
 
 def _normalize_comment(text: str) -> str:
@@ -59,7 +125,7 @@ def _detect_with_langdetect(text: str) -> tuple[str, float | None] | None:
         return None
 
     try:
-        DetectorFactory.seed = lambda seed: None  # type: ignore[attr-defined]
+        DetectorFactory.seed = 0
     except Exception:
         pass
 
@@ -90,7 +156,7 @@ def _heuristic_language_scores(text: str) -> dict[str, float]:
         "because", "about", "there", "their", "what", "when", "where", "why",
     ]
     for marker in english_markers:
-        if marker in lowered:
+        if re.search(rf"\b{re.escape(marker)}\b", lowered):
             scores["en"] += 1.0
 
     hindi_markers = [
@@ -180,6 +246,15 @@ def detect_language(text: str) -> LanguageDetectionResult:
     if len(comment) < 2:
         return LanguageDetectionResult(
             language_name="Unknown",
+            language_code="und",
+            confidence=0.0,
+            is_supported=False,
+        )
+
+    scripts = _script_languages(comment)
+    if len(scripts - {"latin"}) > 1 or ("latin" in scripts and len(scripts) > 1):
+        return LanguageDetectionResult(
+            language_name="Mixed or ambiguous",
             language_code="und",
             confidence=0.0,
             is_supported=False,
