@@ -20,8 +20,16 @@ data/
 
 # SQLite / database
 toxicity.db
+*.db.backup.*
 *.sqlite
 *.sqlite3
+
+# Frontend build & dependencies
+frontend/node_modules/
+frontend/dist/
+
+# Test cache
+.pytest_cache/
 
 # OS
 .DS_Store

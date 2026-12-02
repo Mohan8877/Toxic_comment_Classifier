@@ -1,11 +1,11 @@
 services:
-  backend:
+  classify-backend:
+    image: classify-backend:latest
     build:
       context: .
       dockerfile: Dockerfile
       target: backend-base
     container_name: classify-backend
-    command: uvicorn api.main:app --host 0.0.0.0 --port 8000
     env_file:
       - .env
     environment:
@@ -14,32 +14,43 @@ services:
       DATABASE_URL: sqlite:////app/data/toxicity.db
       MODEL_PATH: /app/models/distilbert_experiments/exp_v1_tuned
       TOKENIZER_PATH: /app/models/distilbert_experiments/exp_v1_tuned
-      ALLOWED_ORIGINS: "${ALLOWED_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173,http://localhost:8501,http://127.0.0.1:8501}"
+      ALLOWED_ORIGINS: "${ALLOWED_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173}"
     ports:
       - "127.0.0.1:8000:8000"
     volumes:
-      - ./toxicity.db:/app/data/toxicity.db
-      - ./models/distilbert_experiments/exp_v1_tuned:/app/models/distilbert_experiments/exp_v1_tuned:ro
+      - classify_data:/app/data
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health').read(); print('ok')"]
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=5).read(); print('ok')"]
       interval: 15s
-      timeout: 20s
+      timeout: 15s
       retries: 10
       start_period: 45s
     restart: unless-stopped
 
-  frontend:
+  classify-frontend:
+    image: classify-frontend:latest
     build:
       context: .
       dockerfile: Dockerfile
       target: frontend-react
       args:
         VITE_API_URL: /api
-        VITE_API_KEY: "${API_KEY:-}"
     container_name: classify-frontend
+    environment:
+      PORT: 80
+      BACKEND_URL: "${BACKEND_URL:-http://classify-backend:8000}"
     ports:
       - "127.0.0.1:5173:80"
     depends_on:
-      backend:
+      classify-backend:
         condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:80/"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
     restart: unless-stopped
+
+volumes:
+  classify_data:
