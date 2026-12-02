@@ -4,6 +4,7 @@ import { Languages, Sparkles, RotateCcw, AlertTriangle, Info, CheckCircle2 } fro
 import { getTranslationHealth, predictMultilingualComment } from '../services/api';
 import NeuButton from '../components/buttons/NeuButton';
 import ClassificationResult from '../components/results/ClassificationResult';
+import { PageHeroBanner } from '../components/media/MediaShowcaseCard';
 
 const INDIAN_LANGUAGES = [
   { value: 'hi', label: 'Hindi (hi)' },
@@ -80,14 +81,13 @@ export default function MultilingualAnalysis() {
 
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2 }}>
-      <div className="page-header">
-        <h1 className="page-title">
-          <Languages size={26} /> Multilingual TTL Analysis
-        </h1>
-        <p className="page-subtitle">
-          Translate → Tokenize → Label pipeline across 30 Indian and international languages.
-        </p>
-      </div>
+      <PageHeroBanner
+        icon={Languages}
+        eyebrow="Global Language Intelligence · TTL Pipeline"
+        title="Multilingual TTL Analysis"
+        subtitle="Translate → Tokenize → Label pipeline across 30 Indian and international languages."
+        imageSrc="/media/multilingual.jpg"
+      />
 
       {/* Translation Provider Status */}
       <div

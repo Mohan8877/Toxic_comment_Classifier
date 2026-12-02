@@ -61,7 +61,8 @@ export default function LandingPage({ onGetStarted, transitioning }) {
             icon={ArrowRight}
             onClick={onGetStarted}
             disabled={transitioning}
-            style={{ padding: '0.9rem 2.15rem', fontSize: '0.96rem' }}
+            className="landing-cta-btn"
+            style={{ padding: '0.9rem 2.2rem', fontSize: '0.96rem' }}
           >
             Get Started
           </NeuButton>

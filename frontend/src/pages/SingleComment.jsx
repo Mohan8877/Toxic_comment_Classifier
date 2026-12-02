@@ -4,6 +4,7 @@ import { MessageSquareWarning, Sparkles, RotateCcw, AlertTriangle } from 'lucide
 import { predictSingleComment } from '../services/api';
 import NeuButton from '../components/buttons/NeuButton';
 import ClassificationResult from '../components/results/ClassificationResult';
+import { PageHeroBanner } from '../components/media/MediaShowcaseCard';
 
 export default function SingleComment() {
   const [comment, setComment] = useState('');
@@ -35,14 +36,13 @@ export default function SingleComment() {
 
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2 }}>
-      <div className="page-header">
-        <h1 className="page-title">
-          <MessageSquareWarning size={26} /> Single Comment Analysis
-        </h1>
-        <p className="page-subtitle">
-          Enter or paste any English comment to evaluate six toxicity categories using the fine-tuned DistilBERT model.
-        </p>
-      </div>
+      <PageHeroBanner
+        icon={MessageSquareWarning}
+        eyebrow="DistilBERT · Real-Time Inference"
+        title="Single Comment Analysis"
+        subtitle="Enter or paste any English comment to evaluate six toxicity dimensions using the fine-tuned DistilBERT model."
+        imageSrc="/media/single-comment.jpg"
+      />
 
       <form onSubmit={handleAnalyze} className="neu-card">
         <label htmlFor="single-comment-input" style={{ display: 'block', fontSize: '0.84rem', fontWeight: 600, marginBottom: '0.6rem', color: 'var(--text-secondary)' }}>

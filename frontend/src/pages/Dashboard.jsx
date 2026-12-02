@@ -4,18 +4,21 @@ import { motion } from 'framer-motion';
 import {
   LayoutDashboard,
   MessageSquareWarning,
-  Languages,
   Video,
+  BarChart3,
   ArrowRight,
   AlertTriangle,
 } from 'lucide-react';
 import { getAnalytics } from '../services/api';
 import { ToxicDonutChart, CategoryDistributionChart } from '../components/charts/AnalyticsCharts';
+import { MediaShowcaseCard } from '../components/media/MediaShowcaseCard';
+import NeuButton from '../components/buttons/NeuButton';
 
 export default function Dashboard() {
   const navigate = useNavigate();
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
+  const [splitImgFailed, setSplitImgFailed] = useState(false);
 
   useEffect(() => {
     getAnalytics({ limit: 6, offset: 0 })
@@ -30,91 +33,150 @@ export default function Dashboard() {
 
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.25 }}>
-      <div className="page-header">
-        <h1 className="page-title">
-          <LayoutDashboard size={24} /> Workspace Overview
-        </h1>
-        <p className="page-subtitle">
-          Select an analysis workflow or inspect live classification metrics from the backend.
-        </p>
-      </div>
-
-      <div className="grid-3">
-        <div
-          className="neu-card neu-card-interactive"
-          style={{ cursor: 'pointer', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}
-          onClick={() => navigate('/single')}
-          role="button"
-          tabIndex={0}
-          onKeyDown={(e) => e.key === 'Enter' && navigate('/single')}
+      {/* Cinematic Workspace Hero with Muted Looping Motion Video */}
+      <div className="dashboard-bento" style={{ marginBottom: '1.5rem' }}>
+        <MediaShowcaseCard
+          className="bento-span-12"
+          variant="hero"
+          imageSrc="/media/workspace-hero.jpg"
+          imageAlt="Illuminated city skyline at night representing live online conversations"
+          videoSrc="/media/hero-motion.webm"
+          autoPlayVideo
+          eyebrow="CLASSiFY · AI Moderation Workspace"
+          badge={`${total.toLocaleString()} Comments Indexed`}
+          title="Every Comment Signal, Visualized in Real Time"
+          description="Select a moderation workflow below to classify English text, translate multilingual conversations across 30+ languages, or audit YouTube & Instagram video discussions."
         >
-          <div>
-            <MessageSquareWarning size={20} color="#FFFFFF" />
-            <h2 style={{ marginTop: '0.9rem', fontSize: '1.05rem', fontWeight: 700 }}>
-              Single Comment Analysis
-            </h2>
-            <p style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', marginTop: '0.35rem' }}>
-              Classify English text across six toxicity dimensions with real model probabilities.
-            </p>
+          <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', marginTop: '0.85rem' }}>
+            <NeuButton
+              variant="primary"
+              icon={MessageSquareWarning}
+              onClick={() => navigate('/single')}
+            >
+              Analyze Comment
+            </NeuButton>
+            <NeuButton
+              variant="secondary"
+              icon={Video}
+              onClick={() => navigate('/video')}
+            >
+              Analyze Video URL
+            </NeuButton>
           </div>
-          <div style={{ marginTop: '1.1rem', display: 'inline-flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.82rem', fontWeight: 600 }}>
-            Open <ArrowRight size={14} />
-          </div>
-        </div>
+        </MediaShowcaseCard>
 
-        <div
-          className="neu-card neu-card-interactive"
-          style={{ cursor: 'pointer', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}
-          onClick={() => navigate('/multilingual')}
-          role="button"
-          tabIndex={0}
-          onKeyDown={(e) => e.key === 'Enter' && navigate('/multilingual')}
-        >
-          <div>
-            <Languages size={20} color="#FFFFFF" />
-            <h2 style={{ marginTop: '0.9rem', fontSize: '1.05rem', fontWeight: 700 }}>
-              Multilingual Analysis
-            </h2>
-            <p style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', marginTop: '0.35rem' }}>
-              Detect language, translate via TTL, and compare original vs. English inference text.
-            </p>
-          </div>
-          <div style={{ marginTop: '1.1rem', display: 'inline-flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.82rem', fontWeight: 600 }}>
-            Open <ArrowRight size={14} />
-          </div>
-        </div>
-
-        <div
-          className="neu-card neu-card-interactive"
-          style={{ cursor: 'pointer', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}
+        {/* Featured 7-col Video Comment Analysis Card with Hover-Triggered Motion */}
+        <MediaShowcaseCard
+          className="bento-span-7"
+          variant="tall"
+          imageSrc="/media/youtube-creator.jpg"
+          imageAlt="Broadcast studio camera capturing creator video content"
+          videoSrc="/media/network-motion.webm"
+          eyebrow="01 · Creator & Audience Intelligence"
+          badge="YouTube · Instagram"
+          title="Video Comment Analysis"
+          description="Fetch live audience threads from YouTube or Instagram, score every comment across six toxicity dimensions, inspect category charts, and export PDF moderation reports."
+          actionLabel={
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
+              Launch Video Pipeline <ArrowRight size={14} />
+            </span>
+          }
           onClick={() => navigate('/video')}
+        />
+
+        {/* 5-col Single Comment Analysis Full-Bleed Card */}
+        <MediaShowcaseCard
+          className="bento-span-5"
+          variant="tall"
+          imageSrc="/media/single-comment.jpg"
+          imageAlt="Close-up of smartphone screen illuminated in a dark room"
+          eyebrow="02 · DistilBERT Inference"
+          badge="6 Dimensions"
+          title="Single Comment Analysis"
+          description="Evaluate English conversations with calibrated probability scores for toxic, severe toxic, obscene, threat, insult, and identity hate."
+          actionLabel={
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
+              Open Analyzer <ArrowRight size={14} />
+            </span>
+          }
+          onClick={() => navigate('/single')}
+        />
+
+        {/* 5-col Multilingual AI Analysis Card */}
+        <MediaShowcaseCard
+          className="bento-span-5"
+          variant="wide"
+          imageSrc="/media/multilingual.jpg"
+          imageAlt="Earth at night showing interconnected global cities"
+          eyebrow="03 · Global Language Intelligence"
+          badge="30+ Languages"
+          title="Multilingual AI Analysis"
+          description="Auto-detect Indian and international languages, translate via the configured TTL pipeline, and compare original vs. English inference text."
+          actionLabel={
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
+              Translate &amp; Classify <ArrowRight size={14} />
+            </span>
+          }
+          onClick={() => navigate('/multilingual')}
+        />
+
+        {/* 7-col Asymmetric Split Card for Analytics & Insights */}
+        <div
+          className="media-split-card bento-span-7"
           role="button"
           tabIndex={0}
-          onKeyDown={(e) => e.key === 'Enter' && navigate('/video')}
+          onClick={() => navigate('/analytics')}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              navigate('/analytics');
+            }
+          }}
         >
-          <div>
-            <Video size={20} color="#FFFFFF" />
-            <h2 style={{ marginTop: '0.9rem', fontSize: '1.05rem', fontWeight: 700 }}>
-              Video Comment Analysis
-            </h2>
-            <p style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', marginTop: '0.35rem' }}>
-              Analyze YouTube and Instagram video comments with charts and exportable reports.
-            </p>
+          <div className="media-split-body">
+            <div>
+              <div className="media-card-meta">
+                <span className="media-card-eyebrow">04 · System Intelligence</span>
+                <span className="media-card-badge">{rate}% Toxicity Rate</span>
+              </div>
+              <h2 className="media-card-title" style={{ marginTop: '0.35rem' }}>
+                Analytics &amp; Insights
+              </h2>
+              <p className="media-card-desc" style={{ marginTop: '0.45rem' }}>
+                Explore historical toxicity ratios, multi-label category distributions, and daily classification telemetry persisted in the backend database.
+              </p>
+            </div>
+            <div className="media-card-action">
+              <BarChart3 size={14} />
+              <span>Explore Telemetry</span>
+              <ArrowRight size={14} />
+            </div>
           </div>
-          <div style={{ marginTop: '1.1rem', display: 'inline-flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.82rem', fontWeight: 600 }}>
-            Open <ArrowRight size={14} />
+
+          <div className="media-split-visual" aria-hidden="true">
+            {!splitImgFailed && (
+              <img
+                src="/media/analytics-data.jpg"
+                alt="Operations center displaying live analytical metrics"
+                loading="lazy"
+                decoding="async"
+                onError={() => setSplitImgFailed(true)}
+              />
+            )}
           </div>
         </div>
       </div>
 
       {error && (
-        <div className="alert-box error" style={{ marginTop: '1.5rem' }}>
+        <div className="alert-box error" style={{ marginTop: '1.25rem' }}>
           <AlertTriangle size={18} />
           <span>{error}</span>
         </div>
       )}
 
-      <div className="section-heading">Live Telemetry</div>
+      <div className="section-heading" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+        <LayoutDashboard size={15} /> Live Telemetry
+      </div>
       <div className="grid-4" style={{ marginBottom: '1.25rem' }}>
         <div className="neu-card">
           <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Total Analyzed</div>

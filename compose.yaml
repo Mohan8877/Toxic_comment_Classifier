@@ -4,7 +4,7 @@ services:
       context: .
       dockerfile: Dockerfile
       target: backend-base
-    container_name: toxic-backend
+    container_name: classify-backend
     command: uvicorn api.main:app --host 0.0.0.0 --port 8000
     env_file:
       - .env
@@ -14,7 +14,7 @@ services:
       DATABASE_URL: sqlite:////app/data/toxicity.db
       MODEL_PATH: /app/models/distilbert_experiments/exp_v1_tuned
       TOKENIZER_PATH: /app/models/distilbert_experiments/exp_v1_tuned
-      ALLOWED_ORIGINS: "${ALLOWED_ORIGINS:-http://localhost:8501,http://127.0.0.1:8501}"
+      ALLOWED_ORIGINS: "${ALLOWED_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173,http://localhost:8501,http://127.0.0.1:8501}"
     ports:
       - "127.0.0.1:8000:8000"
     volumes:
@@ -32,15 +32,13 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-      target: frontend-base
-    container_name: toxic-frontend
-    command: streamlit run frontend/app.py --server.address 0.0.0.0 --server.port 8501
-    env_file:
-      - .env
-    environment:
-      API_URL: http://backend:8000
+      target: frontend-react
+      args:
+        VITE_API_URL: /api
+        VITE_API_KEY: "${API_KEY:-}"
+    container_name: classify-frontend
     ports:
-      - "127.0.0.1:8501:8501"
+      - "127.0.0.1:5173:80"
     depends_on:
       backend:
         condition: service_healthy

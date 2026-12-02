@@ -1,19 +1,20 @@
 # Backend API and Frontend Integration Map
 
-The API is served by FastAPI (`api/main.py`). The local base URL is `http://127.0.0.1:8000`. FastAPI also generates OpenAPI JSON at `/openapi.json`, Swagger UI at `/docs`, and ReDoc at `/redoc`.
+The API is served by FastAPI (`api/main.py`). The local base URL is `http://127.0.0.1:8000` (proxied at `/api` in Vite dev and Nginx production). FastAPI generates OpenAPI JSON at `/openapi.json`, Swagger UI at `/docs`, and ReDoc at `/redoc`.
 
-When `API_KEY` is non-empty, the prediction and analytics endpoints require `X-API-Key: <API_KEY>`. If `API_KEY` is unset, those endpoints remain open for backward-compatible local use. `/` and `/health` are public. There is no account or user-session authentication in this application.
+When `API_KEY` is non-empty, protected endpoints require `X-API-Key: <API_KEY>`. If `API_KEY` is unset, those endpoints remain open for local/backward-compatible use. `/`, `/health`, and `/health/translations` are public. There is no user-account or session authentication.
 
-| Feature | Method | Endpoint | Purpose | Request | Response | Authentication | Status / frontend integration |
+| Feature | Method | Endpoint | Purpose | Request | Response | Auth | Frontend Integration |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Service root | GET | `/` | Simple process status | None | `{"service":"toxic-comment-classifier","status":"ok"}` | None | Implemented; no dedicated UI action |
-| Runtime health | GET | `/health` | Reports API status, uptime, and model/tokenizer readiness | None | `status` (`ok`/`degraded`), `service`, `uptime_seconds`, `model_loaded` (both artifacts ready) | None | Implemented; Streamlit sidebar uses it for service status |
-| English comment classification | POST | `/predict` | Runs the existing DistilBERT six-label inference pipeline and stores the record | `{"comment":"..."}`; 1–5,000 characters | `is_toxic`, `toxicity_score`, six `categories`, `moderation_action`, `model_version`, `classified_at`, `persistence_status` | Conditional API key | Implemented; Single Comment Analysis page |
-| Multilingual classification | POST | `/predict/multilingual` | Detects/accepts source language, translates to English as needed, runs the same model, and stores language metadata | `{"comment":"...","language":"hi"}`; `language` optional | Original and translated text, detected/processing language, translation status/provider, six categories, overall score/action, timestamp, persistence status | Conditional API key | Implemented; Multilingual Analysis page |
-| Legacy multilingual alias | POST | `/predict-multilingual` | Backward-compatible alias for the canonical multilingual route | Same as `/predict/multilingual` | Same as `/predict/multilingual` | Conditional API key | Implemented; kept for existing clients |
-| Dashboard and recent history | GET | `/analytics?limit=20&offset=0` | Returns database-derived totals, per-label counts, score buckets, activity dates, and a recent page of records | Optional `limit` (clamped to 1–100) and `offset` (clamped to 0–100,000) | Counts, `category_distribution`, `toxicity_score_distribution`, `activity_by_day`, `recent_activity` | Conditional API key | Implemented; Dashboard and Classification History pages |
-| URL analysis | — | No endpoint | URL scanning is not implemented | None | None | N/A | Coming Soon UI is disabled and does not fetch websites |
-| Model information | — | No endpoint | Displays verified static model/task facts | None | None | N/A | Implemented as a static informational page; no invented benchmark figures |
+| Service root | GET | `/` | Simple process liveness check | None | `{"service":"toxic-comment-classifier","status":"ok"}` | None | None |
+| Runtime health | GET | `/health` | Reports API status, uptime, and model/tokenizer readiness | None | `status` (`ok`/`degraded`), `service`, `uptime_seconds`, `model_loaded` | None | `Sidebar.jsx` / `App.jsx` (`getHealth`) |
+| Translation health | GET | `/health/translations` | Reports active translation provider readiness and supported codes | None | `status`, `provider`, `configured`, `reachable`, `supported_languages` | None | `MultilingualAnalysis.jsx`, `Settings.jsx` |
+| Single comment prediction | POST | `/predict` | Classifies English comment across 6 toxicity labels and persists record | `{"comment":"..."}` (1–5,000 chars) | `is_toxic`, `toxicity_score`, `categories`, `moderation_action`, `model_version`, `classified_at`, `persistence_status` | Conditional `X-API-Key` + rate limit | `SingleComment.jsx` (`predictSingleComment`) |
+| Multilingual classification | POST | `/predict/multilingual` | Detects/uses language hint, translates to English if needed, classifies, and persists metadata | `{"comment":"...","language":"hi"}` (`language` optional) | Original & translated text, detected language/code/confidence, translation status/provider, 6 categories, score, action, timestamp, persistence status | Conditional `X-API-Key` + rate limit | `MultilingualAnalysis.jsx` (`predictMultilingualComment`) |
+| Legacy multilingual alias | POST | `/predict-multilingual` | Backward-compatible alias for `/predict/multilingual` | Same as `/predict/multilingual` | Same as `/predict/multilingual` | Conditional `X-API-Key` + rate limit | Legacy clients |
+| Analytics & history | GET | `/analytics` | Returns DB aggregates, distributions, daily activity, and paginated/filtered records | Query: `limit` (1–100), `offset` (0–100,000), `sort_by` (`newest`/`oldest`/`score_high`/`score_low`), `search`, `moderation_status` (`all`/`allow`/`flag`/`hide_and_flag`) | `total_comments`, `toxic_comments`, `non_toxic_comments`, `category_distribution`, `toxicity_score_distribution`, `activity_by_day`, `recent_activity`, `filtered_comments` | Conditional `X-API-Key` | `Dashboard.jsx`, `Analytics.jsx`, `HistoryPage.jsx` |
+| Video comment analysis | POST | `/analyze/video` | Retrieves YouTube (Data API v3) or Instagram (capability notice) comments, classifies each, and caches report | `{"url":"...","max_comments":200}` (`max_comments` 1–500) | `report_id`, `metadata`, `retrieval_status`, `retrieval_error`, counts, `toxicity_rate`, `category_breakdown`, `top_toxic_comments`, `all_comments`, `generated_at` | Conditional `X-API-Key` + rate limit | `VideoAnalysis.jsx` (`analyzeVideoUrl`) |
+| PDF moderation report | POST | `/reports/video-analysis/pdf` | Generates and streams a ReportLab PDF report for a cached `report_id` | `{"report_id":"..."}` (8–64 chars) | `application/pdf` binary stream with `Content-Disposition: attachment` | Conditional `X-API-Key` + rate limit | `VideoAnalysis.jsx` (`downloadVideoPdfReport`) |
 
 ## Request and response examples
 
@@ -26,8 +27,6 @@ X-API-Key: configured-key
 
 {"comment":"This is a respectful comment."}
 ```
-
-Response shape (probability values shown illustratively):
 
 ```json
 {
@@ -43,12 +42,10 @@ Response shape (probability values shown illustratively):
   },
   "moderation_action": "allow",
   "model_version": "distilbert_tuned_experimental",
-  "classified_at": "2026-11-26T12:00:00Z",
+  "classified_at": "2026-12-01T12:00:00Z",
   "persistence_status": "saved"
 }
 ```
-
-The example values are illustrative; they are not a claimed model result. Real responses contain the model's sigmoid probabilities. The aggregate score is the maximum label probability.
 
 ### Multilingual comment
 
@@ -56,35 +53,17 @@ The example values are illustrative; they are not a claimed model result. Real r
 {"comment":"नमस्ते","language":"hi"}
 ```
 
-The response preserves `original_comment`; `translated_comment` is the English text actually passed to the classifier. English input has `translation_performed: false` and `translation_status: "not_required"`. A translation provider failure returns HTTP 503 and does not return any category scores.
+English input returns `translation_performed: false` and `translation_status: "not_required"`. Translation provider failure returns HTTP `503` without returning category scores.
 
-## Error behavior
+## Error codes
 
 | Status | Meaning |
 | --- | --- |
-| 400 | Invalid comment/language input, unsupported language hint, or ambiguous automatic detection |
-| 401 | Missing or incorrect `X-API-Key` when API key enforcement is configured |
-| 413 | Declared request body exceeds 64 KiB |
-| 422 | Request schema validation error; submitted values are omitted from validation details |
-| 500 | Unexpected inference or server failure; internal exception text is not returned |
-| 503 | Model artifacts or translation service are unavailable; no false classification is returned |
-
-For chunked requests without `Content-Length`, enforce a body-size limit at the reverse proxy as well.
-
-## Configuration and external credentials
-
-| Variable | Service / purpose | Required when |
-| --- | --- | --- |
-| `API_KEY` | Application's optional shared API key, sent as `X-API-Key` by the Streamlit server | Required only when enabling API-key protection; configure the same value for API and frontend processes |
-| `TRANSLATION_PROVIDER` | Selects `none`, `libretranslate`, compatible `google`, or fixed-mapping `mock` test adapter | Use `libretranslate`/compatible adapter to classify non-English production comments |
-| `TRANSLATION_API_URL` | Backend URL of the chosen translation service | Required for LibreTranslate/compatible provider |
-| `TRANSLATION_API_KEY` | Provider credential, if that service requires one | Only for providers requiring credentials; never put it in browser code |
-| `TRANSLATION_TIMEOUT` | Provider timeout, bounded by the adapter to 0.1–60 seconds | Optional; defaults to 20 seconds |
-| `DATABASE_URL` | SQLAlchemy database URL | Optional for local SQLite; set for another database |
-| `MODEL_PATH`, `TOKENIZER_PATH` | Local model and tokenizer artifact paths | The configured checkpoint files must exist; no model API credential is used |
-
-Copy `.env.example` to `.env`, fill only credentials for services you operate, and keep `.env` out of version control. `.env.example` contains placeholders/configuration only. The local LibreTranslate URL in that example assumes a translation service is separately available on port 5000; Compose does not launch that service.
-
-## Integration ownership
-
-The Streamlit API calls are centralized in `frontend/app.py`: `call_prediction_api`, `call_multilingual_prediction_api`, `call_analytics_api`, and `backend_status`. The API routes call `src.predict` or `src.multilingual_pipeline`; persistence goes through `database.crud.create_prediction_record` and the existing SQLAlchemy table. No frontend code loads model files or holds translation provider credentials.
+| `400` | Invalid comment/language/URL input, unsupported language hint, or ambiguous automatic detection |
+| `401` | Missing or incorrect `X-API-Key` when `API_KEY` is configured |
+| `404` | `report_id` not found or expired on `/reports/video-analysis/pdf` |
+| `413` | Declared request body exceeds `64 KiB` (`65,536` bytes) |
+| `422` | Pydantic request schema validation error (submitted text omitted from details) |
+| `429` | In-memory sliding-window rate limit exceeded (`PREDICTION_RATE_LIMIT` per `PREDICTION_RATE_WINDOW_SECONDS`) |
+| `500` | Unexpected inference, PDF generation, or server error |
+| `503` | Model artifacts, translation service, or external video API unavailable |

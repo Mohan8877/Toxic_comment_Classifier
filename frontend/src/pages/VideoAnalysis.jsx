@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { analyzeVideoUrl, downloadVideoPdfReport, LABELS } from '../services/api';
 import NeuButton from '../components/buttons/NeuButton';
+import { PageHeroBanner } from '../components/media/MediaShowcaseCard';
 import {
   ToxicDonutChart,
   CategoryDistributionChart,
@@ -155,13 +156,62 @@ export default function VideoAnalysis() {
 
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2 }}>
-      <div className="page-header">
-        <h1 className="page-title">
-          <Video size={26} /> Social Media Video Comment Analysis
-        </h1>
-        <p className="page-subtitle">
-          Analyze YouTube and Instagram video URLs through the official API pipeline and DistilBERT toxicity engine.
-        </p>
+      <PageHeroBanner
+        icon={Video}
+        eyebrow="Audience & Creator Comment Intelligence"
+        title="Social Media Video Comment Analysis"
+        subtitle="Analyze YouTube and Instagram video URLs through the official API pipeline and DistilBERT toxicity engine."
+        imageSrc="/media/workspace-hero.jpg"
+        videoSrc="/media/network-motion.webm"
+      />
+
+      {/* Platform Visual Showcase */}
+      <div className="platform-showcase-grid">
+        <div className={`platform-tile ${detectedPlatform === 'youtube' ? 'active' : ''}`}>
+          <img
+            src="/media/youtube-creator.jpg"
+            alt="YouTube video creator studio camera"
+            loading="lazy"
+            className="platform-tile-img"
+            onError={(e) => { e.currentTarget.style.display = 'none'; }}
+          />
+          <div className="platform-tile-overlay" />
+          <div className="platform-tile-content">
+            <div>
+              <div className="media-card-eyebrow">YouTube Data API v3</div>
+              <div style={{ fontSize: '1rem', fontWeight: 700, marginTop: '0.15rem' }}>
+                YouTube Comment Analysis
+              </div>
+              <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', marginTop: '0.15rem' }}>
+                Creator threads, live scores &amp; PDF moderation export
+              </div>
+            </div>
+            <Youtube size={20} color="#FFFFFF" />
+          </div>
+        </div>
+
+        <div className={`platform-tile ${detectedPlatform === 'instagram' ? 'active' : ''}`}>
+          <img
+            src="/media/instagram-social.jpg"
+            alt="Social media creator studio microphone"
+            loading="lazy"
+            className="platform-tile-img"
+            onError={(e) => { e.currentTarget.style.display = 'none'; }}
+          />
+          <div className="platform-tile-overlay" />
+          <div className="platform-tile-content">
+            <div>
+              <div className="media-card-eyebrow">Instagram Graph Integration</div>
+              <div style={{ fontSize: '1rem', fontWeight: 700, marginTop: '0.15rem' }}>
+                Instagram Comment Analysis
+              </div>
+              <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', marginTop: '0.15rem' }}>
+                Reels &amp; post discussions with authorized API access
+              </div>
+            </div>
+            <Instagram size={20} color="#FFFFFF" />
+          </div>
+        </div>
       </div>
 
       {/* URL Input Card */}

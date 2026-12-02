@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import { BarChart3, RefreshCw, AlertTriangle } from 'lucide-react';
 import { getAnalytics } from '../services/api';
 import NeuButton from '../components/buttons/NeuButton';
+import { PageHeroBanner } from '../components/media/MediaShowcaseCard';
 import {
   ToxicDonutChart,
   ToxicVsCleanChart,
@@ -38,20 +39,19 @@ export default function Analytics() {
   const rate = total > 0 ? ((toxic / total) * 100).toFixed(1) : '0.0';
 
   return (
-    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2 }}>
-      <div className="page-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
-        <div>
-          <h1 className="page-title">
-            <BarChart3 size={26} /> System Analytics
-          </h1>
-          <p className="page-subtitle">
-            Aggregated toxicity distributions, category trends, and daily classification activity from the backend database.
-          </p>
-        </div>
-        <NeuButton variant="secondary" icon={RefreshCw} loading={loading} onClick={load}>
-          Refresh Data
-        </NeuButton>
-      </div>
+    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.22 }}>
+      <PageHeroBanner
+        icon={BarChart3}
+        eyebrow="Telemetry & Distribution Insights"
+        title="System Analytics"
+        subtitle="Aggregated toxicity distributions, category trends, and daily classification activity from the backend database."
+        imageSrc="/media/analytics-data.jpg"
+        rightSlot={
+          <NeuButton variant="secondary" icon={RefreshCw} loading={loading} onClick={load}>
+            Refresh Data
+          </NeuButton>
+        }
+      />
 
       {error && (
         <div className="alert-box error" style={{ marginBottom: '1.25rem' }}>
@@ -60,44 +60,83 @@ export default function Analytics() {
         </div>
       )}
 
-      <div className="grid-4" style={{ marginBottom: '1.25rem' }}>
-        <div className="neu-card">
-          <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Total Analyzed</div>
-          <div style={{ fontSize: '1.8rem', fontWeight: 800, fontFamily: 'var(--font-mono)', marginTop: '0.25rem' }}>{total}</div>
+      {/* Monochromatic KPI Strip with Strategic Red/Green & White Ambient Illumination */}
+      <div className="analytics-kpi-grid">
+        <div className="analytics-kpi-cell illuminated">
+          <div className="analytics-kpi-label">Total Analyzed</div>
+          <div className="analytics-kpi-value">{total.toLocaleString()}</div>
+          <div className="analytics-kpi-sub">Persisted database records</div>
         </div>
-        <div className="neu-card" style={{ borderColor: 'rgba(255,23,68,0.4)' }}>
-          <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Toxic Flagged</div>
-          <div style={{ fontSize: '1.8rem', fontWeight: 800, fontFamily: 'var(--font-mono)', color: '#FF1744', marginTop: '0.25rem' }}>{toxic}</div>
+        <div className="analytics-kpi-cell toxic-glow">
+          <div className="analytics-kpi-label">▲ Toxic Flagged</div>
+          <div className="analytics-kpi-value">{toxic.toLocaleString()}</div>
+          <div className="analytics-kpi-sub">Above moderation threshold</div>
         </div>
-        <div className="neu-card" style={{ borderColor: 'rgba(25,217,139,0.35)' }}>
-          <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Non-Toxic</div>
-          <div style={{ fontSize: '1.8rem', fontWeight: 800, fontFamily: 'var(--font-mono)', color: '#19D98B', marginTop: '0.25rem' }}>{nonToxic}</div>
+        <div className="analytics-kpi-cell safe-glow">
+          <div className="analytics-kpi-label">○ Non-Toxic</div>
+          <div className="analytics-kpi-value" style={{ color: 'rgba(255,255,255,0.88)' }}>
+            {nonToxic.toLocaleString()}
+          </div>
+          <div className="analytics-kpi-sub">Cleared benign comments</div>
         </div>
-        <div className="neu-card">
-          <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Toxicity Rate</div>
-          <div style={{ fontSize: '1.8rem', fontWeight: 800, fontFamily: 'var(--font-mono)', marginTop: '0.25rem' }}>{rate}%</div>
+        <div className="analytics-kpi-cell illuminated">
+          <div className="analytics-kpi-label">Toxicity Rate</div>
+          <div className="analytics-kpi-value">{rate}%</div>
+          <div className="analytics-kpi-sub">Flagged signal ratio</div>
         </div>
       </div>
 
-      <div className="grid-2" style={{ marginBottom: '1.25rem' }}>
-        <div className="neu-card">
-          <h3 style={{ fontSize: '0.95rem', fontWeight: 700, marginBottom: '0.75rem' }}>Toxic vs. Non-Toxic Share</h3>
+      {/* Asymmetric Row 1: Proportion Donut (5) + Luminous Time-Series (7) */}
+      <div className="analytics-grid-asymmetric-a">
+        <div className="analytics-panel analytics-panel-illuminated">
+          <div className="analytics-panel-head">
+            <div>
+              <div className="analytics-panel-eyebrow">01 · Proportion</div>
+              <h3 className="analytics-panel-title">Toxic vs. Non-Toxic Share</h3>
+              <p className="analytics-panel-desc">Monochromatic split of flagged vs. cleared volume.</p>
+            </div>
+            <span className="analytics-panel-tag">Share %</span>
+          </div>
           <ToxicDonutChart toxic={toxic} nonToxic={nonToxic} />
         </div>
-        <div className="neu-card">
-          <h3 style={{ fontSize: '0.95rem', fontWeight: 700, marginBottom: '0.75rem' }}>Toxic vs. Non-Toxic Count</h3>
-          <ToxicVsCleanChart toxic={toxic} nonToxic={nonToxic} />
+
+        <div className="analytics-panel analytics-panel-illuminated">
+          <div className="analytics-panel-head">
+            <div>
+              <div className="analytics-panel-eyebrow">02 · Time-Series</div>
+              <h3 className="analytics-panel-title">Daily Classification Activity</h3>
+              <p className="analytics-panel-desc">Luminous trend of daily analyzed comments.</p>
+            </div>
+            <span className="analytics-panel-tag">Trend</span>
+          </div>
+          <ActivityAreaChart activityByDay={data?.activity_by_day || {}} />
         </div>
       </div>
 
-      <div className="grid-2">
-        <div className="neu-card">
-          <h3 style={{ fontSize: '0.95rem', fontWeight: 700, marginBottom: '0.75rem' }}>Category Distribution</h3>
+      {/* Asymmetric Row 2: 6-Label Category Distribution (7) + Binary Volume (5) */}
+      <div className="analytics-grid-asymmetric-b">
+        <div className="analytics-panel">
+          <div className="analytics-panel-head">
+            <div>
+              <div className="analytics-panel-eyebrow">03 · Multi-Label Breakdown</div>
+              <h3 className="analytics-panel-title">Category Distribution</h3>
+              <p className="analytics-panel-desc">Six DistilBERT toxicity dimensions with pattern differentiation.</p>
+            </div>
+            <span className="analytics-panel-tag">6 Labels</span>
+          </div>
           <CategoryDistributionChart distribution={data?.category_distribution || {}} />
         </div>
-        <div className="neu-card">
-          <h3 style={{ fontSize: '0.95rem', fontWeight: 700, marginBottom: '0.75rem' }}>Daily Activity</h3>
-          <ActivityAreaChart activityByDay={data?.activity_by_day || {}} />
+
+        <div className="analytics-panel">
+          <div className="analytics-panel-head">
+            <div>
+              <div className="analytics-panel-eyebrow">04 · Volume Comparison</div>
+              <h3 className="analytics-panel-title">Toxic vs. Non-Toxic Count</h3>
+              <p className="analytics-panel-desc">Direct head-to-head comment count contrast.</p>
+            </div>
+            <span className="analytics-panel-tag">Count</span>
+          </div>
+          <ToxicVsCleanChart toxic={toxic} nonToxic={nonToxic} />
         </div>
       </div>
     </motion.div>
