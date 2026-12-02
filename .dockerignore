@@ -16,20 +16,35 @@ __pycache__/
 *.sqlite
 *.sqlite3
 *.db
+*.db.backup.*
 .DS_Store
 coverage/
 htmlcov/
 .tox/
 .mypy_cache/
 .pyright/
+data/
 raw/
 processed/
 notebooks/
+*.ipynb
 kaggle_output/
 serverless/
 .tmp/
 .temp/
 backup/
+backups/
+R220325/
+R220325.zip
+*.pdf
+frontend/node_modules/
+frontend/dist/
+models/backups/
+models/distilbert_model/
+models/distilbert_tokenizer/
+models/distilbert_experiments/exp_v0/
+models/toxic_model.keras
+models/tokenizer.pkl
 **/.ipynb_checkpoints/
-# Keep the model checkpoint available for runtime inference
-# (do not exclude the tuned model directory)
+# Keep the active tuned model checkpoint available for runtime inference:
+# models/distilbert_experiments/exp_v1_tuned/

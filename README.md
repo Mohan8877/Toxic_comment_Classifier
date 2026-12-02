@@ -1,164 +1,69 @@
-# Toxic Comment Classifier
+# CLASSiFY — AI Toxic Comment Classification & Moderation Platform
 
-Production-oriented toxic comment classification system built with a DistilBERT-based multi-label moderation pipeline, FastAPI backend, SQLAlchemy persistence, and a Streamlit moderation UI.
+**CLASSiFY** is a full-stack deep-learning comment moderation platform powered by a fine-tuned **DistilBERT** six-label sequence classifier (`toxic`, `severe_toxic`, `obscene`, `threat`, `insult`, `identity_hate`), a **Translate → Tokenize → Label (TTL)** multilingual pipeline supporting 30 Indian and international languages, **YouTube Data API v3** video comment auditing with **ReportLab PDF** moderation report generation, **SQLite/SQLAlchemy** persistence, and a **React 18 + Vite** workspace UI.
 
-## Architecture overview
+---
 
-- API layer: FastAPI service exposing `/health` and `/predict` endpoints.
-- ML layer: DistilBERT multi-label classifier for six toxicity labels: toxic, severe_toxic, obscene, threat, insult, identity_hate.
-- Persistence layer: SQLAlchemy models for moderation records and predictions.
-- Frontend layer: Streamlit dashboard for live inference and human moderation review.
-- Deployment layer: Docker-ready, containerized service architecture with environment-based configuration.
+## Key Documentation
 
-## Model status
+- **[Complete Technical Documentation](CLASSIFY_COMPLETE_TECHNICAL_DOCUMENTATION.md)** — Full 18-section architecture, ML model & dataset analysis, API specs, database ER diagram, sequence diagrams, and developer handover.
+- **[Production Deployment Guide](DEPLOYMENT_GUIDE.md)** — Docker Compose, Nginx/Vite static serving, model artifact provisioning, environment variables, and troubleshooting.
+- **[API Endpoints Reference](API_ENDPOINTS.md)** — Complete FastAPI endpoint inventory, schemas, and frontend integration map.
 
-The active runtime checkpoint is the tuned local model located at:
+---
 
-- `models/distilbert_experiments/exp_v1_tuned/`
+## Quick Start (Local Development)
 
-This checkpoint has been validated locally for loading and six-label inference. The original debug checkpoint remains preserved at:
+### 1. Backend (FastAPI + DistilBERT)
 
-- `models/distilbert_experiments/exp_v0/`
-
-This is an experimental local checkpoint and should not be considered production-ready without additional validation and deployment review.
-
-## Features
-
-- Multi-label toxicity probability output across six categories
-- Probabilistic moderation decisions using the documented threshold logic
-- Optional API key protection for secure local deployment
-- Health check endpoint and production logging
-- SQLAlchemy model persistence for auditability
-- Streamlit frontend for local inspection of prediction outputs
-- Automated test coverage for API and integration behavior
-
-## Project layout
-
-```text
-api/
-  dependencies.py
-  main.py
-  schemas.py
-database/
-  crud.py
-  models.py
-  session.py
-frontend/
-  app.py
-src/
-  config.py
-  metrics.py
-  model.py
-  predict.py
-  preprocessing.py
-  tokenizer.py
-  train.py
-models/
-  distilbert_experiments/
-    exp_v0/
-  distilbert_model/
-  distilbert_tokenizer/
-tests/
-  test_api.py
-  test_inference.py
-  test_model.py
-Dockerfile
-requirements.txt
-README.md
-.env.example
-```
-
-## Quick start
-
-1. Create a virtual environment:
+Requires Python `3.10+` and the tuned model checkpoint at `models/distilbert_experiments/exp_v1_tuned/`.
 
 ```bash
-python -m venv .venv
+python3 -m venv .venv
 source .venv/bin/activate
-pip install -r requirements.txt
+pip install --index-url https://download.pytorch.org/whl/cpu torch==2.6.0
+pip install -r requirements-backend.txt
+cp .env.example .env
+
+uvicorn api.main:app --host 0.0.0.0 --port 8000
 ```
 
-2. Configure environment variables:
+- API Base: `http://127.0.0.1:8000`
+- Swagger UI: `http://127.0.0.1:8000/docs`
+- Health Check: `http://127.0.0.1:8000/health`
+
+### 2. Frontend (React + Vite)
+
+In a second terminal:
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+- Web UI: `http://localhost:5173` (Vite proxies `/api/*` to `http://127.0.0.1:8000`).
+
+### 3. Docker Compose (Production-Style Stack)
 
 ```bash
 cp .env.example .env
+docker compose up --build -d
 ```
 
-3. Start the API:
+---
+
+## Running Tests
 
 ```bash
-uvicorn api.main:app --reload --host 0.0.0.0 --port 8000
+source .venv/bin/activate
+python -m pytest tests/ -v --ignore=tests/__pycache__
 ```
 
-4. Run the frontend:
+---
 
-```bash
-streamlit run frontend/app.py
-```
+## Security & Operational Notes
 
-5. Run the test suite:
-
-```bash
-pytest -q
-```
-
-## API usage
-
-### Health check
-
-```bash
-curl http://localhost:8000/health
-```
-
-### Prediction request
-
-```bash
-curl -X POST http://localhost:8000/predict \
-  -H "Content-Type: application/json" \
-  -d '{"comment": "You are a terrible person and I hate you"}'
-```
-
-If `API_KEY` is configured, include:
-
-```bash
--H "X-API-Key: your-key"
-```
-
-## Docker
-
-The repository includes a Dockerfile, but Docker was not verified in this environment. The current local runtime configuration is:
-
-```bash
-docker build -t toxic-comment-classifier .
-docker run -p 8000:8000 --env-file .env toxic-comment-classifier
-```
-
-This should be treated as a local deployment template, not as a verified build result for this host.
-
-## Testing
-
-```bash
-pytest -q
-```
-
-## Security model
-
-- API key can be enforced through `X-API-Key`.
-- CORS is restricted via environment configuration.
-- Sensitive deployment values are supplied through environment variables rather than committed source code.
-- The application is structured around explicit service boundaries to keep ML, storage, and API logic isolated.
-
-## Deployment topology
-
-- API service runs behind a reverse proxy / load balancer in production.
-- Streamlit frontend is deployed as a separate web client or embedded dashboard.
-- Model artifacts are stored under `models/` and should be versioned and mounted as persistent volumes when used in deployment.
-- Database can remain SQLite for local development or be switched to PostgreSQL for production by setting `DATABASE_URL`.
-
-## Observability
-
-- Structured logging is enabled via Python `logging` with configurable `LOG_LEVEL`.
-- `/health` endpoint supports health probes.
-- Prediction requests are logged and persisted to the database for auditability.
-- Metrics for uptime and moderation decisions can be integrated with Prometheus or a monitoring stack.
-streamlit run yourscript.py
+- Configure `API_KEY` and explicit `ALLOWED_ORIGINS` in `.env` before exposing the API beyond localhost.
+- Keep `.env` out of version control; use `.env.example` as the safe template.
+- Never deploy without verifying `models/distilbert_experiments/exp_v1_tuned/` is present and readable.
