@@ -1,0 +1,30 @@
+# React + Vite Production Builder
+FROM node:20-alpine AS frontend-builder
+
+WORKDIR /app/frontend
+
+ARG VITE_API_URL=/api
+ENV VITE_API_URL=$VITE_API_URL
+
+COPY frontend/package.json frontend/package-lock.json ./
+RUN npm ci
+
+COPY frontend/ ./
+RUN npm run build
+
+# React + Vite Production Static Server (Nginx + env-driven /api proxy)
+FROM nginx:1.27-alpine
+
+ENV PORT=80 \
+    BACKEND_URL=http://classify-backend:8000 \
+    NGINX_ENVSUBST_FILTER=PORT|BACKEND_URL
+
+COPY --from=frontend-builder /app/frontend/dist /usr/share/nginx/html
+COPY frontend/nginx.conf.template /etc/nginx/templates/default.conf.template
+
+EXPOSE 80
+
+HEALTHCHECK --interval=20s --timeout=5s --start-period=10s --retries=3 \
+    CMD wget -q -O /dev/null "http://127.0.0.1:${PORT:-80}/" || exit 1
+
+CMD ["nginx", "-g", "daemon off;"]

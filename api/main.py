@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+import os
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 
@@ -323,12 +324,6 @@ def _predict_multilingual(req: MultilingualPredictRequest, db: Session) -> Multi
     )
 
 
-if __name__ == "__main__":
-    import uvicorn
-
-    uvicorn.run("api.main:app", host=DEFAULT_API_HOST, port=DEFAULT_API_PORT, reload=True)
-
-
 # ---------------------------------------------------------------------------
 # Video Comment Analysis
 # ---------------------------------------------------------------------------
@@ -472,4 +467,15 @@ def download_video_analysis_pdf(req: VideoPdfReportRequest) -> Response:
         content=pdf_bytes,
         media_type="application/pdf",
         headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
+
+
+if __name__ == "__main__":
+    import uvicorn
+
+    uvicorn.run(
+        "api.main:app",
+        host=DEFAULT_API_HOST,
+        port=DEFAULT_API_PORT,
+        reload=os.getenv("API_RELOAD", "false").lower() == "true",
     )

@@ -3,8 +3,7 @@ services:
     image: classify-backend:latest
     build:
       context: .
-      dockerfile: Dockerfile
-      target: backend-base
+      dockerfile: Dockerfile.backend
     container_name: classify-backend
     env_file:
       - .env
@@ -31,8 +30,7 @@ services:
     image: classify-frontend:latest
     build:
       context: .
-      dockerfile: Dockerfile
-      target: frontend-react
+      dockerfile: Dockerfile.frontend
       args:
         VITE_API_URL: /api
     container_name: classify-frontend
