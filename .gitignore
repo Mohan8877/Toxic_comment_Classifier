@@ -34,7 +34,6 @@ tests/
 
 # Documents, PDFs & archives
 *.pdf
-*.tar.gz
 *.zip
 *.log
 R220325/
