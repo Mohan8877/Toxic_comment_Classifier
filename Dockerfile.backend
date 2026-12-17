@@ -11,10 +11,14 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends fonts-dejavu-core fonts-noto-core && \
+    rm -rf /var/lib/apt/lists/*
+
 COPY requirements-backend.txt ./
 RUN python -m pip install --upgrade pip setuptools wheel && \
     python -m pip install --index-url https://download.pytorch.org/whl/cpu --timeout 180 --retries 5 --no-cache-dir torch==2.6.0 && \
-    python -m pip install --timeout 180 --retries 5 --no-cache-dir -r requirements-backend.txt langdetect==1.0.9
+    python -m pip install --timeout 180 --retries 5 --no-cache-dir -r requirements-backend.txt
 
 COPY api ./api
 COPY database ./database

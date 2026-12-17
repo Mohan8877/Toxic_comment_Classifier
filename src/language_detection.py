@@ -67,44 +67,110 @@ class LanguageDetectionResult:
 _SUPPORTED_LANGUAGE_CODES = set(SUPPORTED_LANGUAGES)
 
 
-def _script_languages(text: str) -> set[str]:
-    scripts = set()
+_URL_RE = re.compile(r"https?://\S+|www\.\S+", re.IGNORECASE)
+_MENTION_RE = re.compile(r"@[A-Za-z0-9_.\-]+")
+_REPEATED_CHAR_RE = re.compile(r"(.)\1{2,}")
+
+_ENGLISH_SLANG_AND_SHORT_WORDS = {
+    "lol", "lmao", "rofl", "omg", "wtf", "wth", "af", "bro", "bruh", "fr", "ngl",
+    "imo", "imho", "tbh", "idk", "smh", "goat", "mid", "fire", "lit", "cringe",
+    "based", "ratio", "cap", "nocap", "sus", "gg", "rip", "w", "l", "nice", "good",
+    "great", "bad", "trash", "garbage", "love", "hate", "awesome", "amazing",
+    "terrible", "stupid", "idiot", "dumb", "fake", "scam", "spam", "wow", "yes",
+    "no", "ok", "okay", "thanks", "thank", "pls", "please", "sorry", "haha",
+    "hahaha", "hehe", "xd", "facts", "true", "real", "same", "mood", "slay",
+    "toxic", "dead", "vibe", "vibes", "classic", "legend", "respect", "underrated",
+    "overrated", "first", "second", "third", "best", "worst", "cool", "sad",
+    "happy", "funny", "boring", "annoying", "awful", "horrible", "fantastic",
+    "perfect", "brilliant", "useful", "helpful", "useless", "pathetic", "loser",
+    "clown", "shut", "up", "hi", "hello", "hey", "bye", "bgm", "edit", "song",
+    "video", "channel", "content", "subscribe", "subscribed", "like", "liked",
+    "this", "that", "it", "you", "your", "me", "my", "we", "they", "is", "are",
+    "was", "so", "very", "too", "not", "just", "really", "actually", "literally",
+    "ever", "never", "always", "here", "there", "now", "why", "what", "who",
+    "how", "when", "where", "man", "dude", "guys", "sir", "madam", "king", "queen",
+}
+
+_ROMANIZED_HINDI_MARKERS = {
+    "bhai", "yaar", "kya", "nahi", "nhi", "haan", "han", "acha", "accha", "achha",
+    "bakwas", "bekar", "mast", "bahut", "bhot", "karo", "chutiya", "madarchod",
+    "behenchod", "gaandu", "harami", "kutta", "kamina", "pagal", "bewakoof",
+    "chup", "saala", "sala", "bc", "mc", "bkl", "hai", "hain", "tha", "thi",
+    "kaise", "kaisa", "kyu", "kyun", "mera", "tera", "tum", "aap", "hum",
+    "bohot", "badhiya", "badiya", "ekdum", "shukriya", "dhanyawad", "namaste",
+}
+
+
+def _extract_linguistic_text(text: str) -> str:
+    """Strip URLs, @mentions, # symbols, and excessive repeats for language detection."""
+    cleaned = _URL_RE.sub(" ", text)
+    cleaned = _MENTION_RE.sub(" ", cleaned)
+    cleaned = cleaned.replace("#", " ")
+    # Keep alphabetic characters and whitespace; replace emojis/symbols/digits with spaces
+    chars = [ch if (ch.isalpha() or ch.isspace() or ch in {"'", "’", "-"}) else " " for ch in cleaned]
+    collapsed = " ".join("".join(chars).split())
+    return _REPEATED_CHAR_RE.sub(r"\1\1", collapsed).strip()
+
+
+def classify_non_linguistic(text: str) -> str | None:
+    """Return 'empty', 'emoji_only', or 'non_linguistic' when text has no linguistic words."""
+    if not isinstance(text, str) or not text.strip():
+        return "empty"
+    ling = _extract_linguistic_text(text)
+    if any(ch.isalpha() for ch in ling):
+        return None
+    has_emoji_or_symbol = any(
+        unicodedata.category(ch).startswith(("So", "Sk")) or ord(ch) >= 0x1F300
+        for ch in text
+    )
+    return "emoji_only" if has_emoji_or_symbol else "non_linguistic"
+
+
+def _script_counts(text: str) -> dict[str, int]:
+    counts: dict[str, int] = {}
     for char in text:
         codepoint = ord(char)
+        key = None
         if 0x0900 <= codepoint <= 0x097F:
-            scripts.add("devanagari")
+            key = "devanagari"
         elif 0x0C00 <= codepoint <= 0x0C7F:
-            scripts.add("te")
+            key = "te"
         elif 0x0B80 <= codepoint <= 0x0BFF:
-            scripts.add("ta")
+            key = "ta"
         elif 0x0C80 <= codepoint <= 0x0CFF:
-            scripts.add("kn")
+            key = "kn"
         elif 0x0D00 <= codepoint <= 0x0D7F:
-            scripts.add("ml")
+            key = "ml"
         elif 0x0980 <= codepoint <= 0x09FF:
-            scripts.add("bengali_assamese")
+            key = "bengali_assamese"
         elif 0x0A80 <= codepoint <= 0x0AFF:
-            scripts.add("gu")
+            key = "gu"
         elif 0x0A00 <= codepoint <= 0x0A7F:
-            scripts.add("pa")
+            key = "pa"
         elif 0x0B00 <= codepoint <= 0x0B7F:
-            scripts.add("or")
+            key = "or"
         elif 0x0600 <= codepoint <= 0x06FF:
-            scripts.add("arabic_urdu")
+            key = "arabic_urdu"
         elif 0x0400 <= codepoint <= 0x04FF:
-            scripts.add("cyrillic")
+            key = "cyrillic"
         elif 0x3040 <= codepoint <= 0x30FF:
-            scripts.add("ja")
+            key = "ja"
         elif 0xAC00 <= codepoint <= 0xD7AF:
-            scripts.add("ko")
+            key = "ko"
         elif 0x4E00 <= codepoint <= 0x9FFF:
-            scripts.add("cjk")
+            key = "cjk"
         elif 0x0E00 <= codepoint <= 0x0E7F:
-            scripts.add("th")
+            key = "th"
         elif char.isalpha():
             name = unicodedata.name(char, "")
-            scripts.add("latin" if "LATIN" in name else "other")
-    return scripts
+            key = "latin" if "LATIN" in name else "other"
+        if key:
+            counts[key] = counts.get(key, 0) + 1
+    return counts
+
+
+def _script_languages(text: str) -> set[str]:
+    return set(_script_counts(text).keys())
 
 
 def _normalize_comment(text: str) -> str:
@@ -243,7 +309,8 @@ def _heuristic_detect_language(text: str) -> tuple[str, float | None]:
 
 def detect_language(text: str) -> LanguageDetectionResult:
     comment = _normalize_comment(text)
-    if len(comment) < 2:
+    ling = _extract_linguistic_text(comment)
+    if not ling:
         return LanguageDetectionResult(
             language_name="Unknown",
             language_code="und",
@@ -251,16 +318,103 @@ def detect_language(text: str) -> LanguageDetectionResult:
             is_supported=False,
         )
 
-    scripts = _script_languages(comment)
-    if len(scripts - {"latin"}) > 1 or ("latin" in scripts and len(scripts) > 1):
+    counts = _script_counts(ling)
+    total_alpha = sum(counts.values())
+    if not counts or total_alpha == 0:
         return LanguageDetectionResult(
-            language_name="Mixed or ambiguous",
+            language_name="Unknown",
             language_code="und",
             confidence=0.0,
             is_supported=False,
         )
 
-    detected = _detect_with_langdetect(comment)
+    non_latin = {k: v for k, v in counts.items() if k != "latin"}
+    latin_count = counts.get("latin", 0)
+    # Mixed-script text with substantial Latin and non-Latin content is ambiguous
+    if non_latin:
+        dom_script, dom_count = max(non_latin.items(), key=lambda kv: kv[1])
+        if (len(non_latin) > 1 and dom_count / total_alpha < 0.6) or (latin_count >= 10 and dom_count >= 4):
+            return LanguageDetectionResult(
+                language_name="Mixed or ambiguous",
+                language_code="und",
+                confidence=0.0,
+                is_supported=False,
+            )
+        direct_script_map = {
+            "te": "te",
+            "ta": "ta",
+            "kn": "kn",
+            "ml": "ml",
+            "gu": "gu",
+            "pa": "pa",
+            "or": "or",
+            "ja": "ja",
+            "ko": "ko",
+            "cjk": "zh",
+            "th": "th",
+            "cyrillic": "ru",
+        }
+        if dom_script in direct_script_map and (dom_count >= 2 or dom_count / total_alpha >= 0.4):
+            code = direct_script_map[dom_script]
+            return LanguageDetectionResult(
+                language_name=LANGUAGE_ALIASES.get(code, "Unknown"),
+                language_code=code,
+                confidence=round(min(0.99, dom_count / total_alpha + 0.1), 4),
+                is_supported=code in _SUPPORTED_LANGUAGE_CODES,
+            )
+        # For Devanagari (hi/mr/ne), Bengali/Assamese (bn/as), or Arabic/Urdu (ar/ur), run langdetect on linguistic text
+        detected_non_latin = _detect_with_langdetect(ling)
+        if detected_non_latin is not None:
+            code, conf = detected_non_latin
+            code = code.lower().strip().split("-")[0]
+            if code in LANGUAGE_ALIASES:
+                return LanguageDetectionResult(
+                    language_name=LANGUAGE_ALIASES[code],
+                    language_code=code,
+                    confidence=conf,
+                    is_supported=code in _SUPPORTED_LANGUAGE_CODES,
+                )
+        fallback_map = {"devanagari": "hi", "bengali_assamese": "bn", "arabic_urdu": "ar"}
+        if dom_script in fallback_map:
+            code = fallback_map[dom_script]
+            return LanguageDetectionResult(
+                language_name=LANGUAGE_ALIASES[code],
+                language_code=code,
+                confidence=0.7,
+                is_supported=code in _SUPPORTED_LANGUAGE_CODES,
+            )
+
+    if len(ling) < 3:
+        return LanguageDetectionResult(
+            language_name="Unknown",
+            language_code="und",
+            confidence=0.0,
+            is_supported=False,
+        )
+
+    # Pure Latin script handling: short English, slang, Romanized Hindi, and standard langdetect
+    words = [w.strip("'-").lower() for w in ling.split() if w.strip("'-")]
+    if words:
+        en_hits = sum(1 for w in words if w in _ENGLISH_SLANG_AND_SHORT_WORDS)
+        hi_rom_hits = sum(1 for w in words if w in _ROMANIZED_HINDI_MARKERS)
+        if hi_rom_hits >= 2 or (hi_rom_hits >= 1 and en_hits == 0 and len(words) <= 5):
+            if en_hits >= 2 and en_hits > hi_rom_hits:
+                return LanguageDetectionResult("English", "en", 0.8, "en" in _SUPPORTED_LANGUAGE_CODES)
+            return LanguageDetectionResult("Hindi", "hi", 0.75, "hi" in _SUPPORTED_LANGUAGE_CODES)
+        if en_hits >= 1 and (en_hits / len(words) >= 0.5 or len(words) <= 4 and hi_rom_hits == 0):
+            has_non_ascii_latin = any(ord(ch) > 127 for ch in ling)
+            if not has_non_ascii_latin:
+                return LanguageDetectionResult("English", "en", 0.85, "en" in _SUPPORTED_LANGUAGE_CODES)
+
+    if len(ling) < 2:
+        return LanguageDetectionResult(
+            language_name="Unknown",
+            language_code="und",
+            confidence=0.0,
+            is_supported=False,
+        )
+
+    detected = _detect_with_langdetect(ling)
     if detected is not None:
         code, confidence = detected
         code = code.lower().strip()
@@ -275,7 +429,7 @@ def detect_language(text: str) -> LanguageDetectionResult:
             is_supported=code in _SUPPORTED_LANGUAGE_CODES,
         )
 
-    code, confidence = _heuristic_detect_language(comment)
+    code, confidence = _heuristic_detect_language(ling)
     name = LANGUAGE_ALIASES.get(code, "Unknown")
     return LanguageDetectionResult(
         language_name=name,

@@ -34,6 +34,7 @@ export default function VideoAnalysis() {
   const [maxComments, setMaxComments] = useState(200);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [featureNotice, setFeatureNotice] = useState(null);
   const [report, setReport] = useState(null);
   const [pdfLoading, setPdfLoading] = useState(false);
   const [pdfError, setPdfError] = useState('');
@@ -53,13 +54,23 @@ export default function VideoAnalysis() {
     if (loading || !url.trim()) return;
     setLoading(true);
     setError('');
+    setFeatureNotice(null);
     setPage(0);
     try {
       const res = await analyzeVideoUrl(url, maxComments);
       setReport(res);
     } catch (err) {
       setReport(null);
-      setError(err.message);
+      if (err?.isFeatureDisabled) {
+        setError('');
+        setFeatureNotice({
+          title: err.featureTitle || 'Instagram Analysis — Coming Soon',
+          message: err.message,
+        });
+      } else {
+        setFeatureNotice(null);
+        setError(err.message);
+      }
     } finally {
       setLoading(false);
     }
@@ -69,6 +80,7 @@ export default function VideoAnalysis() {
     setUrl('');
     setReport(null);
     setError('');
+    setFeatureNotice(null);
     setFilterTox('all');
     setFilterCat('all');
     setSearchTerm('');
@@ -233,7 +245,10 @@ export default function VideoAnalysis() {
           type="url"
           className="neu-inset neu-input"
           value={url}
-          onChange={(e) => setUrl(e.target.value)}
+          onChange={(e) => {
+            setUrl(e.target.value);
+            if (featureNotice) setFeatureNotice(null);
+          }}
           placeholder="https://www.youtube.com/watch?v=... or https://www.instagram.com/reel/..."
         />
 
@@ -264,6 +279,16 @@ export default function VideoAnalysis() {
           </div>
         </div>
       </form>
+
+      {featureNotice && (
+        <div className="alert-box info" style={{ marginTop: '1.25rem', alignItems: 'flex-start' }}>
+          <Info size={18} style={{ flexShrink: 0, marginTop: '0.15rem' }} />
+          <div>
+            <div style={{ fontWeight: 700, marginBottom: '0.25rem' }}>{featureNotice.title}</div>
+            <div>{featureNotice.message}</div>
+          </div>
+        </div>
+      )}
 
       {error && (
         <div className="alert-box error" style={{ marginTop: '1.25rem' }}>
@@ -362,11 +387,28 @@ export default function VideoAnalysis() {
                 </div>
                 <div className="neu-card">
                   <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Toxicity Rate</div>
-                  <div style={{ fontSize: '1.6rem', fontWeight: 800, fontFamily: 'var(--font-mono)', color: report.toxicity_rate >= 0.3 ? '#ef4444' : '#4ade80', marginTop: '0.25rem' }}>
-                    {(report.toxicity_rate * 100).toFixed(1)}%
+                  <div
+                    style={{
+                      fontSize: '1.6rem',
+                      fontWeight: 800,
+                      fontFamily: 'var(--font-mono)',
+                      color: report.total_analyzed === 0 ? 'var(--text-muted)' : (report.toxicity_rate >= 0.3 ? '#ef4444' : '#4ade80'),
+                      marginTop: '0.25rem',
+                    }}
+                  >
+                    {report.total_analyzed > 0 ? `${(report.toxicity_rate * 100).toFixed(1)}%` : 'N/A'}
                   </div>
                 </div>
               </div>
+
+              {(report.total_failed > 0 || report.skipped_count > 0) && (
+                <div className="alert-box info">
+                  <Info size={18} />
+                  <span>
+                    Analysis coverage: {report.total_analyzed} classified, {report.skipped_count || 0} skipped (empty/emoji-only/non-linguistic), {report.total_failed || 0} failed/unsupported out of {report.total_retrieved} retrieved.
+                  </span>
+                </div>
+              )}
 
               {/* Charts */}
               <div className="grid-3">

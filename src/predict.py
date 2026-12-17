@@ -1,19 +1,27 @@
 from __future__ import annotations
 
 import os
-from threading import RLock
+from threading import RLock, Semaphore
 from typing import Any
 
 import torch
 from transformers import AutoTokenizer, DistilBertForSequenceClassification
 
-from src.config import LABELS, MODEL_INPUT_LENGTH, MODEL_PATH, TOKENIZER_PATH
+from src.config import (
+    INFERENCE_BATCH_SIZE,
+    INFERENCE_MAX_CONCURRENCY,
+    LABELS,
+    MODEL_INPUT_LENGTH,
+    MODEL_PATH,
+    TOKENIZER_PATH,
+)
 from src.preprocessing import preprocess_text
 
 _model = None
 _tokenizer = None
 _model_lock = RLock()
 _tokenizer_lock = RLock()
+_inference_sem = Semaphore(INFERENCE_MAX_CONCURRENCY)
 
 
 class ModelUnavailableError(RuntimeError):
@@ -40,6 +48,7 @@ def load_model() -> Any:
             if _model is None:
                 try:
                     _model = DistilBertForSequenceClassification.from_pretrained(MODEL_PATH)
+                    _model.eval()
                 except Exception as exc:  # pragma: no cover - defensive wrapper for real runtime errors
                     raise ModelUnavailableError(
                         f"Unable to load model from '{MODEL_PATH}'. Confirm the directory contains a compatible DistilBERT checkpoint."
@@ -78,7 +87,7 @@ def _encode_comment(comment: str):
     return tokenizer(
         text,
         truncation=True,
-        padding="max_length",
+        padding=True,
         max_length=MODEL_INPUT_LENGTH,
         return_tensors="pt",
         return_token_type_ids=False,
@@ -89,8 +98,9 @@ def predict_comment(comment: str) -> dict[str, float]:
     model = load_model()
     model.eval()
     encodings = _encode_comment(comment)
-    with torch.no_grad():
-        logits = model(**encodings).logits[0]
+    with _inference_sem:
+        with torch.inference_mode():
+            logits = model(**encodings).logits[0]
     probs = torch.sigmoid(logits)
 
     if probs.numel() != len(LABELS):
@@ -100,3 +110,48 @@ def predict_comment(comment: str) -> dict[str, float]:
 
     values = probs.detach().cpu().tolist()
     return {label: float(prob) for label, prob in zip(LABELS, values)}
+
+
+def predict_comments_batch(
+    comments: list[str],
+    batch_size: int | None = None,
+) -> list[dict[str, float]]:
+    """
+    Run batched DistilBERT inference preserving exact input order and
+    producing results equivalent to predict_comment().
+    """
+    if not comments:
+        return []
+
+    cleaned = [preprocess_text(_validate_comment(c)) for c in comments]
+    model = load_model()
+    model.eval()
+    tokenizer = load_tokenizer()
+    bs = max(1, int(batch_size or INFERENCE_BATCH_SIZE))
+
+    results: list[dict[str, float]] = []
+    for start in range(0, len(cleaned), bs):
+        chunk = cleaned[start : start + bs]
+        encodings = tokenizer(
+            chunk,
+            truncation=True,
+            padding=True,
+            max_length=MODEL_INPUT_LENGTH,
+            return_tensors="pt",
+            return_token_type_ids=False,
+        )
+        with _inference_sem:
+            with torch.inference_mode():
+                logits = model(**encodings).logits
+        probs = torch.sigmoid(logits)
+        if probs.ndim != 2 or probs.shape[1] != len(LABELS):
+            raise RuntimeError(
+                f"Expected batch output shape (*, {len(LABELS)}), got {tuple(probs.shape)}."
+            )
+        if not torch.isfinite(probs).all():
+            raise RuntimeError("Model produced non-finite probabilities during batch inference.")
+        rows = probs.detach().cpu().tolist()
+        for row in rows:
+            results.append({label: float(prob) for label, prob in zip(LABELS, row)})
+
+    return results

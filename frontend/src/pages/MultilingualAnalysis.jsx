@@ -51,7 +51,25 @@ export default function MultilingualAnalysis() {
   const [result, setResult] = useState(null);
 
   useEffect(() => {
-    getTranslationHealth().then(setProviderHealth);
+    let cancelled = false;
+    let timer = null;
+    let retriesLeft = 3;
+
+    const check = async () => {
+      const h = await getTranslationHealth();
+      if (cancelled) return;
+      setProviderHealth(h);
+      if (h?.status === 'unavailable' && retriesLeft > 0) {
+        retriesLeft -= 1;
+        timer = setTimeout(check, 4000);
+      }
+    };
+
+    check();
+    return () => {
+      cancelled = true;
+      if (timer) clearTimeout(timer);
+    };
   }, []);
 
   const handleAnalyze = async (e) => {
@@ -77,7 +95,7 @@ export default function MultilingualAnalysis() {
     setError('');
   };
 
-  const status = providerHealth?.status || 'unavailable';
+  const status = providerHealth === null ? 'checking' : (providerHealth.status || 'unavailable');
 
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2 }}>
@@ -98,11 +116,13 @@ export default function MultilingualAnalysis() {
         <div>
           <strong>TTL Translation Status: {status.toUpperCase()}</strong>
           <p style={{ fontSize: '0.82rem', marginTop: '0.15rem', opacity: 0.9 }}>
-            {status === 'ready'
+            {status === 'checking'
+              ? 'Checking backend translation provider readiness...'
+              : status === 'ready'
               ? `Provider "${providerHealth.provider}" is active (${(providerHealth.supported_languages || []).length} languages configured).`
               : status === 'test_only'
               ? 'Provider is in mock/test mode. English works directly; non-English requires registered mock phrases or a live translation provider.'
-              : 'No live translation provider is configured. English comments run directly; non-English requests require TRANSLATION_PROVIDER in .env.'}
+              : 'Translation provider is currently unavailable or not configured. English comments run directly; retrying automatically if the backend is starting.'}
           </p>
         </div>
       </div>

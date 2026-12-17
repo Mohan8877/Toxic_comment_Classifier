@@ -20,8 +20,12 @@ PREPROCESSING_DESCRIPTION = (
 DEFAULT_API_HOST = os.getenv("API_HOST", "0.0.0.0")
 DEFAULT_API_PORT = int(os.getenv("API_PORT", "8000"))
 DEFAULT_FRONTEND_PORT = int(os.getenv("FRONTEND_PORT", "8501"))
-DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./toxicity.db")
-_configured_origins = os.getenv("ALLOWED_ORIGINS")
+_raw_database_url = os.getenv("DATABASE_URL", "sqlite:///./toxicity.db")
+if _raw_database_url.startswith("postgres://"):
+    DATABASE_URL = "postgresql://" + _raw_database_url[len("postgres://"):]
+else:
+    DATABASE_URL = _raw_database_url
+_configured_origins = os.getenv("ALLOWED_ORIGINS") or os.getenv("CORS_ORIGINS")
 _local_origins = [
     "http://localhost:8501",
     "http://127.0.0.1:8501",
@@ -49,6 +53,35 @@ SUPPORTED_LANGUAGES = {
 PREDICTION_RATE_LIMIT = max(1, int(os.getenv("PREDICTION_RATE_LIMIT", "30")))
 PREDICTION_RATE_WINDOW_SECONDS = max(1, int(os.getenv("PREDICTION_RATE_WINDOW_SECONDS", "60")))
 HISTORY_RETENTION_DAYS = max(0, int(os.getenv("HISTORY_RETENTION_DAYS", "0")))
+INFERENCE_BATCH_SIZE = max(1, int(os.getenv("INFERENCE_BATCH_SIZE", "16")))
+INFERENCE_MAX_CONCURRENCY = max(1, int(os.getenv("INFERENCE_MAX_CONCURRENCY", "2")))
+TRANSLATION_CACHE_TTL_SECONDS = max(0, int(os.getenv("TRANSLATION_CACHE_TTL_SECONDS", "3600")))
+TRANSLATION_CACHE_MAX_SIZE = max(1, int(os.getenv("TRANSLATION_CACHE_MAX_SIZE", "2048")))
+TRANSLATION_CONCURRENCY = max(1, int(os.getenv("TRANSLATION_CONCURRENCY", "4")))
+MYMEMORY_EMAIL = os.getenv("MYMEMORY_EMAIL", "")
+META_GRAPH_API_VERSION = os.getenv("META_GRAPH_API_VERSION", "v21.0")
+INSTAGRAM_ACCESS_TOKEN = os.getenv("INSTAGRAM_ACCESS_TOKEN", "")
+INSTAGRAM_ANALYSIS_ENABLED = os.getenv("INSTAGRAM_ANALYSIS_ENABLED", "false").strip().lower() in {
+    "1",
+    "true",
+    "yes",
+    "on",
+}
+
+
+def is_instagram_analysis_enabled() -> bool:
+    """Return True only when INSTAGRAM_ANALYSIS_ENABLED is explicitly enabled."""
+    return os.getenv("INSTAGRAM_ANALYSIS_ENABLED", "false").strip().lower() in {
+        "1",
+        "true",
+        "yes",
+        "on",
+    }
+TRUSTED_PROXY_HOSTS = {
+    h.strip()
+    for h in os.getenv("TRUSTED_PROXY_HOSTS", "").split(",")
+    if h.strip()
+}
 
 LABELS = [
     "toxic",

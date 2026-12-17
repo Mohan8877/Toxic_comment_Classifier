@@ -17,7 +17,8 @@ FROM nginx:1.27-alpine
 
 ENV PORT=80 \
     BACKEND_URL=http://classify-backend:8000 \
-    NGINX_ENVSUBST_FILTER=PORT|BACKEND_URL
+    API_KEY="" \
+    NGINX_ENVSUBST_FILTER=PORT|BACKEND_URL|API_KEY
 
 COPY --from=frontend-builder /app/frontend/dist /usr/share/nginx/html
 COPY frontend/nginx.conf.template /etc/nginx/templates/default.conf.template

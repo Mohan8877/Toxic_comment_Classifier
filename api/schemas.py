@@ -115,6 +115,11 @@ class CommentResultSchema(BaseModel):
     categories: Dict[str, float]
     moderation_action: str
     error: Optional[str] = None
+    is_reply: bool = False
+    detected_language_code: Optional[str] = None
+    translated_text: Optional[str] = None
+    translation_performed: bool = False
+    status: str = "classified"
 
 
 class VideoAnalyzeResponse(BaseModel):
@@ -132,6 +137,18 @@ class VideoAnalyzeResponse(BaseModel):
     top_toxic_comments: List[CommentResultSchema]
     all_comments: List[CommentResultSchema]
     generated_at: str
+    translation_failures: int = 0
+    unsupported_count: int = 0
+    skipped_count: int = 0
+    replies_count: int = 0
+    language_distribution: Dict[str, int] = Field(default_factory=dict)
+
+
+class VideoJobResponse(BaseModel):
+    job_id: str
+    status: Literal["pending", "running", "completed", "failed"]
+    result: Optional[VideoAnalyzeResponse] = None
+    error: Optional[str] = None
 
 
 class VideoPdfReportRequest(BaseModel):

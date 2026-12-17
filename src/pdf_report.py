@@ -65,6 +65,72 @@ if os.path.isfile(_DEJAVU_REGULAR) and os.path.isfile(_DEJAVU_BOLD):
         _FONT_BOLD = "Helvetica-Bold"
         _FONT_MONO = "Courier"
 
+_SCRIPT_FONT_PATHS = {
+    "devanagari": "/usr/share/fonts/truetype/noto/NotoSansDevanagari-Regular.ttf",
+    "telugu": "/usr/share/fonts/truetype/noto/NotoSansTelugu-Regular.ttf",
+    "tamil": "/usr/share/fonts/truetype/noto/NotoSansTamil-Regular.ttf",
+    "kannada": "/usr/share/fonts/truetype/noto/NotoSansKannada-Regular.ttf",
+    "malayalam": "/usr/share/fonts/truetype/noto/NotoSansMalayalam-Regular.ttf",
+    "bengali": "/usr/share/fonts/truetype/noto/NotoSansBengali-Regular.ttf",
+}
+_REGISTERED_SCRIPT_FONTS: dict[str, str] = {}
+for _script, _path in _SCRIPT_FONT_PATHS.items():
+    if os.path.isfile(_path):
+        _fname = f"NotoSans_{_script}"
+        try:
+            if _fname not in pdfmetrics.getRegisteredFontNames():
+                pdfmetrics.registerFont(TTFont(_fname, _path))
+            _REGISTERED_SCRIPT_FONTS[_script] = _fname
+        except Exception:
+            pass
+
+
+def _char_script(cp: int) -> str | None:
+    if 0x0900 <= cp <= 0x097F and "devanagari" in _REGISTERED_SCRIPT_FONTS:
+        return "devanagari"
+    if 0x0C00 <= cp <= 0x0C7F and "telugu" in _REGISTERED_SCRIPT_FONTS:
+        return "telugu"
+    if 0x0B80 <= cp <= 0x0BFF and "tamil" in _REGISTERED_SCRIPT_FONTS:
+        return "tamil"
+    if 0x0C80 <= cp <= 0x0CFF and "kannada" in _REGISTERED_SCRIPT_FONTS:
+        return "kannada"
+    if 0x0D00 <= cp <= 0x0D7F and "malayalam" in _REGISTERED_SCRIPT_FONTS:
+        return "malayalam"
+    if 0x0980 <= cp <= 0x09FF and "bengali" in _REGISTERED_SCRIPT_FONTS:
+        return "bengali"
+    return None
+
+
+def _safe_multilingual_markup(value: Any, max_len: int | None = None) -> str:
+    """Escape text for ReportLab Paragraph and wrap Indic runs in NotoSans <font> tags."""
+    text = "" if value is None else str(value)
+    if max_len is not None and len(text) > max_len:
+        text = text[: max_len - 1] + "…"
+    if not text:
+        return ""
+    parts: list[str] = []
+    cur_script: str | None = _char_script(ord(text[0]))
+    buf: list[str] = []
+    for ch in text:
+        sc = _char_script(ord(ch))
+        if sc != cur_script:
+            chunk = escape("".join(buf)).replace("\n", "<br/>")
+            if cur_script:
+                parts.append(f'<font name="{_REGISTERED_SCRIPT_FONTS[cur_script]}">{chunk}</font>')
+            else:
+                parts.append(chunk)
+            buf = [ch]
+            cur_script = sc
+        else:
+            buf.append(ch)
+    if buf:
+        chunk = escape("".join(buf)).replace("\n", "<br/>")
+        if cur_script:
+            parts.append(f'<font name="{_REGISTERED_SCRIPT_FONTS[cur_script]}">{chunk}</font>')
+        else:
+            parts.append(chunk)
+    return "".join(parts)
+
 
 # ---------------------------------------------------------------------------
 # Color Palette (White document, Black typography, Semantic accents)
@@ -300,6 +366,11 @@ def build_video_analysis_pdf(report: dict[str, Any]) -> bytes:
         parent=s_cell,
         fontName=_FONT_BOLD,
     )
+    s_th = ParagraphStyle(
+        "TableHeader",
+        parent=s_cell_bold,
+        textColor=colors.white,
+    )
 
     story: list[Any] = []
 
@@ -360,15 +431,18 @@ def build_video_analysis_pdf(report: dict[str, Any]) -> bytes:
 
     # ── Section 2: Executive Summary ───────────────────────────────────────
     story.append(Paragraph("2. Executive Summary", s_h1))
+    skipped_count = int(report.get("skipped_count") or 0)
+    rate_display = f"{toxicity_rate * 100:.1f}%" if total_analyzed > 0 else "N/A (0 analyzed)"
     summary_rows = [
-        [Paragraph("<b>Metric</b>", s_cell_bold), Paragraph("<b>Value</b>", s_cell_bold), Paragraph("<b>Notes</b>", s_cell_bold)],
+        [Paragraph("<b>Metric</b>", s_th), Paragraph("<b>Value</b>", s_th), Paragraph("<b>Notes</b>", s_th)],
         [Paragraph("Total Comments Retrieved", s_cell), Paragraph(str(total_retrieved), s_cell_bold), Paragraph("Fetched via authorized platform API", s_cell)],
         [Paragraph("Successfully Analyzed", s_cell), Paragraph(str(total_analyzed), s_cell_bold), Paragraph("Processed by DistilBERT classifier", s_cell)],
         [Paragraph("Toxic Comments", s_cell), Paragraph(f'<font color="#DC2626"><b>{toxic_count}</b></font>', s_cell), Paragraph("Peak probability ≥ 0.50", s_cell)],
         [Paragraph("Non-Toxic Comments", s_cell), Paragraph(f'<font color="#16A34A"><b>{non_toxic_count}</b></font>', s_cell), Paragraph("All categories < 0.50", s_cell)],
-        [Paragraph("Overall Toxicity Rate", s_cell), Paragraph(f"<b>{toxicity_rate * 100:.1f}%</b>", s_cell), Paragraph("Toxic / Successfully Analyzed", s_cell)],
+        [Paragraph("Overall Toxicity Rate", s_cell), Paragraph(f"<b>{rate_display}</b>", s_cell), Paragraph("Toxic / Successfully Analyzed", s_cell)],
         [Paragraph("Flagged for Moderation Review", s_cell), Paragraph(f'<font color="#EA580C"><b>{len(flagged)}</b></font>', s_cell), Paragraph("Action = flag or hide_and_flag, or toxic", s_cell)],
-        [Paragraph("Skipped / Failed Comments", s_cell), Paragraph(str(total_failed), s_cell_bold), Paragraph("Empty text or inference error", s_cell)],
+        [Paragraph("Skipped (Non-Linguistic / Empty)", s_cell), Paragraph(str(skipped_count), s_cell_bold), Paragraph("Empty, emoji-only, or URL/symbol-only", s_cell)],
+        [Paragraph("Failed / Unsupported Comments", s_cell), Paragraph(str(total_failed), s_cell_bold), Paragraph("Translation failure, unsupported language, or error", s_cell)],
     ]
     summary_table = Table(summary_rows, colWidths=[58 * mm, 30 * mm, 85 * mm])
     summary_table.setStyle(
@@ -400,7 +474,7 @@ def build_video_analysis_pdf(report: dict[str, Any]) -> bytes:
     )
     story.append(Spacer(1, 3 * mm))
 
-    cat_rows = [[Paragraph("<b>Category</b>", s_cell_bold), Paragraph("<b>Count</b>", s_cell_bold), Paragraph("<b>% of Analyzed</b>", s_cell_bold)]]
+    cat_rows = [[Paragraph("<b>Category</b>", s_th), Paragraph("<b>Count</b>", s_th), Paragraph("<b>% of Analyzed</b>", s_th)]]
     cat_vals: list[int] = []
     for label in LABELS:
         cnt = int(category_breakdown.get(label, 0) or 0)
@@ -501,7 +575,13 @@ def build_video_analysis_pdf(report: dict[str, Any]) -> bytes:
                     ),
                     "",
                 ],
-                [Paragraph(_safe(c.get("text", "")), s_cell), ""],
+                [
+                    Paragraph(
+                        _safe_multilingual_markup(c.get("text", "")),
+                        s_cell,
+                    ),
+                    "",
+                ],
             ]
             t = Table(block_rows, colWidths=[118 * mm, 55 * mm])
             t.setStyle(
@@ -537,7 +617,7 @@ def build_video_analysis_pdf(report: dict[str, Any]) -> bytes:
     story.append(Spacer(1, 3 * mm))
 
     guidance_rows = [
-        [Paragraph("<b>Recommendation</b>", s_cell_bold), Paragraph("<b>Meaning</b>", s_cell_bold)],
+        [Paragraph("<b>Recommendation</b>", s_th), Paragraph("<b>Meaning</b>", s_th)],
         [Paragraph("No immediate action", s_cell), Paragraph("No toxicity detected by the existing classifier (score < 0.30).", s_cell)],
         [Paragraph("Review", s_cell), Paragraph("Borderline or potentially harmful content requiring human verification.", s_cell)],
         [Paragraph("Priority review", s_cell), Paragraph("Toxic or multi-category content requiring prompt moderator attention.", s_cell)],
@@ -569,11 +649,11 @@ def build_video_analysis_pdf(report: dict[str, Any]) -> bytes:
     else:
         detail_rows = [
             [
-                Paragraph("<b>ID / User</b>", s_cell_bold),
-                Paragraph("<b>Comment</b>", s_cell_bold),
-                Paragraph("<b>Score</b>", s_cell_bold),
-                Paragraph("<b>Categories</b>", s_cell_bold),
-                Paragraph("<b>Risk / Action</b>", s_cell_bold),
+                Paragraph("<b>ID / User</b>", s_th),
+                Paragraph("<b>Comment</b>", s_th),
+                Paragraph("<b>Score</b>", s_th),
+                Paragraph("<b>Categories</b>", s_th),
+                Paragraph("<b>Risk / Action</b>", s_th),
             ]
         ]
         for c in flagged:
@@ -584,7 +664,10 @@ def build_video_analysis_pdf(report: dict[str, Any]) -> bytes:
             detail_rows.append(
                 [
                     Paragraph(_safe(id_user, 45), s_cell),
-                    Paragraph(_safe(c.get("text", ""), 800), s_cell),
+                    Paragraph(
+                        _safe_multilingual_markup(c.get("text", ""), 800),
+                        s_cell,
+                    ),
                     Paragraph(f"{float(c.get('toxicity_score', 0)):.3f}", s_cell_bold),
                     Paragraph(_safe(detected_cats), s_cell),
                     Paragraph(_safe(f"{risk}\n({rec})"), s_cell),
