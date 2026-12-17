@@ -38,3 +38,12 @@ test('UI visual design files remain untouched from finalized state', () => {
   assert.ok(landingSrc.includes('Every Comment Has a Signal. Discover It with AI.'));
   assert.ok(dashboardSrc.includes('Every Comment Signal, Visualized in Real Time'));
 });
+
+test('VideoAnalysis.jsx and api.js handle status-aware rendering and polling resilience', () => {
+  const videoSrc = fs.readFileSync(path.resolve('src/pages/VideoAnalysis.jsx'), 'utf8');
+  const apiSrc = fs.readFileSync(path.resolve('src/services/api.js'), 'utf8');
+  assert.ok(videoSrc.includes('isClassifiedComment'), 'VideoAnalysis filters classified comments cleanly');
+  assert.ok(videoSrc.includes('Unclassified Only'), 'VideoAnalysis supports filtering unclassified comments');
+  assert.ok(videoSrc.includes("'N/A'"), 'VideoAnalysis displays N/A for unclassified scores');
+  assert.ok(apiSrc.includes('consecutivePollErrors'), 'api.js tolerates temporary polling failures');
+});

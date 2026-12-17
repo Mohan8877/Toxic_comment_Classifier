@@ -110,8 +110,8 @@ class CommentResultSchema(BaseModel):
     author: Optional[str] = None
     like_count: int = 0
     published_at: Optional[str] = None
-    is_toxic: bool
-    toxicity_score: float
+    is_toxic: Optional[bool] = None
+    toxicity_score: Optional[float] = None
     categories: Dict[str, float]
     moderation_action: str
     error: Optional[str] = None

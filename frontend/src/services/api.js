@@ -186,14 +186,34 @@ export async function analyzeVideoUrl(url, maxComments = 200, { signal } = {}) {
       const jobId = job?.job_id;
       if (!jobId) throw new Error('Backend did not return a video analysis job ID.');
 
-      const deadline = Date.now() + 240000;
+      const deadline = Date.now() + 600000;
+      let consecutivePollErrors = 0;
       while (Date.now() < deadline) {
         if (signal?.aborted) throw new Error('Request cancelled.');
         await sleep(2000);
-        const { data: poll } = await client.get(`/analyze/video/jobs/${jobId}`, {
-          timeout: 15000,
-          signal,
-        });
+        let poll;
+        try {
+          const resp = await client.get(`/analyze/video/jobs/${jobId}`, {
+            timeout: 15000,
+            signal,
+          });
+          poll = resp.data;
+          consecutivePollErrors = 0;
+        } catch (pollErr) {
+          if (signal?.aborted || pollErr?.code === 'ERR_CANCELED') {
+            throw new Error('Request cancelled.');
+          }
+          const st = pollErr?.response?.status;
+          if (st === 404 || st === 401 || st === 403) {
+            throw pollErr;
+          }
+          consecutivePollErrors += 1;
+          if (consecutivePollErrors >= 5) {
+            throw pollErr;
+          }
+          await sleep(1000 * consecutivePollErrors);
+          continue;
+        }
         if (poll?.status === 'completed' && poll.result) {
           return poll.result;
         }

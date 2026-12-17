@@ -70,8 +70,8 @@ class VideoCommentFetchResult:
 @dataclass
 class CommentAnalysisResult:
     comment: RetrievedComment
-    is_toxic: bool
-    toxicity_score: float
+    is_toxic: bool | None
+    toxicity_score: float | None
     categories: dict[str, float]
     moderation_action: str
     error: str | None = None
@@ -741,8 +741,8 @@ def analyze_comments(
             results.append(
                 CommentAnalysisResult(
                     comment=comment,
-                    is_toxic=False,
-                    toxicity_score=0.0,
+                    is_toxic=None,
+                    toxicity_score=None,
                     categories={},
                     moderation_action="skip" if status_val == "skipped" else status_val,
                     error=err_msg,
@@ -758,8 +758,8 @@ def analyze_comments(
             results.append(
                 CommentAnalysisResult(
                     comment=comment,
-                    is_toxic=False,
-                    toxicity_score=0.0,
+                    is_toxic=None,
+                    toxicity_score=None,
                     categories={},
                     moderation_action="unknown",
                     error=batch_error,

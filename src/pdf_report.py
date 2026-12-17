@@ -182,17 +182,25 @@ def _moderation_guidance(comment: dict[str, Any]) -> tuple[str, str]:
     return "Low", "No immediate action"
 
 
+def _is_classified_comment(c: dict[str, Any]) -> bool:
+    return (
+        not c.get("error")
+        and c.get("status", "classified") == "classified"
+        and c.get("toxicity_score") is not None
+    )
+
+
 def _flagged_comments(all_comments: list[dict[str, Any]]) -> list[dict[str, Any]]:
     flagged = [
         c
         for c in all_comments
-        if not c.get("error")
+        if _is_classified_comment(c)
         and (
             bool(c.get("is_toxic"))
             or str(c.get("moderation_action", "")) in {"flag", "hide_and_flag"}
         )
     ]
-    return sorted(flagged, key=lambda c: float(c.get("toxicity_score", 0.0)), reverse=True)
+    return sorted(flagged, key=lambda c: float(c.get("toxicity_score") or 0.0), reverse=True)
 
 
 def _build_bar_chart(
@@ -528,9 +536,10 @@ def build_video_analysis_pdf(report: dict[str, Any]) -> bytes:
                 height=140,
             )
         )
-        allow_cnt = sum(1 for c in all_comments if not c.get("error") and float(c.get("toxicity_score", 0)) < 0.3)
-        flag_cnt = sum(1 for c in all_comments if not c.get("error") and 0.3 <= float(c.get("toxicity_score", 0)) < 0.75)
-        hide_cnt = sum(1 for c in all_comments if not c.get("error") and float(c.get("toxicity_score", 0)) >= 0.75)
+        classified_comments = [c for c in all_comments if _is_classified_comment(c)]
+        allow_cnt = sum(1 for c in classified_comments if float(c.get("toxicity_score", 0)) < 0.3)
+        flag_cnt = sum(1 for c in classified_comments if 0.3 <= float(c.get("toxicity_score", 0)) < 0.75)
+        hide_cnt = sum(1 for c in classified_comments if float(c.get("toxicity_score", 0)) >= 0.75)
         story.append(Spacer(1, 4 * mm))
         story.append(
             _build_bar_chart(
