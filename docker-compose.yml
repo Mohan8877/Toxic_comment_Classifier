@@ -14,6 +14,7 @@ services:
       MODEL_PATH: /app/models/distilbert_experiments/exp_v1_tuned
       TOKENIZER_PATH: /app/models/distilbert_experiments/exp_v1_tuned
       ALLOWED_ORIGINS: "${ALLOWED_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173}"
+      INSTAGRAM_ANALYSIS_ENABLED: "${INSTAGRAM_ANALYSIS_ENABLED:-false}"
     ports:
       - "127.0.0.1:8000:8000"
     volumes:
@@ -37,6 +38,7 @@ services:
     environment:
       PORT: 80
       BACKEND_URL: "${BACKEND_URL:-http://classify-backend:8000}"
+      API_KEY: "${API_KEY:-}"
     ports:
       - "127.0.0.1:5173:80"
     depends_on:

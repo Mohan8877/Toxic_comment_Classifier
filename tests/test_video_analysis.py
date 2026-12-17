@@ -212,8 +212,9 @@ class TestAnalyzeVideoUrlValidation:
                 youtube_api_key="",
             )
 
-    def test_instagram_returns_api_not_available_report(self):
+    def test_instagram_returns_api_not_available_report(self, monkeypatch):
         from src.video_analysis import analyze_video_url
+        monkeypatch.setenv("INSTAGRAM_ANALYSIS_ENABLED", "true")
         report = analyze_video_url("https://www.instagram.com/p/ABCDEFGHIJK/")
         assert report.retrieval_status == "api_not_available"
         assert report.total_retrieved == 0
@@ -235,10 +236,11 @@ class TestAnalyzeVideoEndpoint:
         assert resp.status_code == 400
         assert "Unsupported" in resp.json()["detail"]
 
-    def test_endpoint_instagram_returns_limitation_report(self):
+    def test_endpoint_instagram_returns_limitation_report(self, monkeypatch):
         from fastapi.testclient import TestClient
         from api.main import app
 
+        monkeypatch.setenv("INSTAGRAM_ANALYSIS_ENABLED", "true")
         with TestClient(app) as client:
             resp = client.post(
                 "/analyze/video",

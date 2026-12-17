@@ -172,63 +172,67 @@ def test_bhashini_401_raises_clear_error_without_exposing_secret(monkeypatch):
 
 
 def test_mymemory_adapter_translates_hindi(monkeypatch):
-    class Response(io.BytesIO):
-        def __enter__(self):
-            return self
+    class FakeResp:
+        status_code = 200
+        reason = "OK"
+        headers = {}
 
-        def __exit__(self, *args):
-            self.close()
+        def json(self):
+            return {"responseStatus": 200, "responseData": {"translatedText": "You are foolish"}}
 
-    monkeypatch.setattr(
-        "src.translation.urllib_request.urlopen",
-        lambda req, timeout: Response(b'{"responseStatus":200,"responseData":{"translatedText":"You are foolish"}}'),
-    )
+    monkeypatch.setattr("requests.Session.get", lambda self, url, headers=None, timeout=20: FakeResp())
     adapter = MyMemoryTranslationAdapter()
     assert adapter.translate("तुम मूर्ख हो", source_language="hi") == "You are foolish"
 
 
 def test_mymemory_handles_invalid_json_and_empty_translation(monkeypatch):
-    class Response(io.BytesIO):
-        def __enter__(self):
-            return self
+    class BadJsonResp:
+        status_code = 200
+        reason = "OK"
+        headers = {}
 
-        def __exit__(self, *args):
-            self.close()
+        def json(self):
+            raise ValueError("not-json")
 
-    monkeypatch.setattr("src.translation.urllib_request.urlopen", lambda req, timeout: Response(b"not-json"))
+    monkeypatch.setattr("requests.Session.get", lambda self, url, headers=None, timeout=20: BadJsonResp())
     adapter = MyMemoryTranslationAdapter()
     with pytest.raises(TranslationError, match="invalid JSON"):
         adapter.translate("नमस्ते", source_language="hi")
 
-    monkeypatch.setattr(
-        "src.translation.urllib_request.urlopen",
-        lambda req, timeout: Response(b'{"responseStatus":200,"responseData":{"translatedText":"   "}}'),
-    )
+    class EmptyResp:
+        status_code = 200
+        reason = "OK"
+        headers = {}
+
+        def json(self):
+            return {"responseStatus": 200, "responseData": {"translatedText": "   "}}
+
+    monkeypatch.setattr("requests.Session.get", lambda self, url, headers=None, timeout=20: EmptyResp())
     with pytest.raises(TranslationError, match="empty translation"):
         adapter.translate("नमस्ते", source_language="hi")
 
 
 def test_mymemory_handles_timeout_and_quota_429(monkeypatch):
+    import requests as req_lib
+
     monkeypatch.setattr("src.translation.time.sleep", lambda s: None)
     monkeypatch.setattr(
-        "src.translation.urllib_request.urlopen",
-        lambda req, timeout: (_ for _ in ()).throw(URLError("timed out")),
+        "requests.Session.get",
+        lambda self, url, headers=None, timeout=20: (_ for _ in ()).throw(req_lib.Timeout("timed out")),
     )
     adapter = MyMemoryTranslationAdapter()
     with pytest.raises(TranslationError, match="unavailable or timed out"):
         adapter.translate("नमस्ते", source_language="hi")
 
-    class Response(io.BytesIO):
-        def __enter__(self):
-            return self
+    class QuotaResp:
+        status_code = 200
+        reason = "OK"
+        headers = {}
 
-        def __exit__(self, *args):
-            self.close()
+        def json(self):
+            return {"responseStatus": 429, "responseData": {"translatedText": ""}}
 
-    monkeypatch.setattr(
-        "src.translation.urllib_request.urlopen",
-        lambda req, timeout: Response(b'{"responseStatus":429,"responseData":{"translatedText":""}}'),
-    )
+    monkeypatch.setattr("requests.Session.get", lambda self, url, headers=None, timeout=20: QuotaResp())
     with pytest.raises(TranslationError, match="429"):
         adapter.translate("नमस्ते", source_language="hi")
 
@@ -242,22 +246,22 @@ def test_mymemory_provider_readiness(monkeypatch):
 
 
 def test_controlled_fallback_from_bhashini_401_to_mymemory(monkeypatch):
-    class Response(io.BytesIO):
-        def __enter__(self):
-            return self
+    class FakeResp:
+        status_code = 200
+        reason = "OK"
+        headers = {}
 
-        def __exit__(self, *args):
-            self.close()
+        def json(self):
+            return {"responseStatus": 200, "responseData": {"translatedText": "Hello"}}
 
-    def router(req, timeout):
-        if "dhruva" in req.full_url:
-            raise HTTPError(req.full_url, 401, "Unauthorized", {}, io.BytesIO(b""))
-        return Response(b'{"responseStatus":200,"responseData":{"translatedText":"Hello"}}')
+    def bhashini_401(req, timeout):
+        raise HTTPError(req.full_url, 401, "Unauthorized", {}, io.BytesIO(b""))
 
     monkeypatch.setenv("TRANSLATION_PROVIDER", "bhashini")
     monkeypatch.setenv("TRANSLATION_API_KEY", "bad-token")
     monkeypatch.setenv("TRANSLATION_FALLBACK_PROVIDER", "mymemory")
-    monkeypatch.setattr("src.translation.urllib_request.urlopen", router)
+    monkeypatch.setattr("src.translation.urllib_request.urlopen", bhashini_401)
+    monkeypatch.setattr("requests.Session.get", lambda self, url, headers=None, timeout=20: FakeResp())
 
     res = translate_to_english("नमस्ते", source_language="hi")
     assert res.performed is True

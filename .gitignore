@@ -28,8 +28,17 @@ toxicity.db
 frontend/node_modules/
 frontend/dist/
 
-# Test cache
+# Test cache & compiled bytecode
 .pytest_cache/
+tests/__pycache__/
+
+# Documents, PDFs & archives
+*.pdf
+*.zip
+*.tar.gz
+exp_v1_tuned.tar.gz
+*.log
+R220325/
 
 # OS
 .DS_Store

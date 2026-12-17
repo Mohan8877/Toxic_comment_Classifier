@@ -353,8 +353,8 @@ export function CategoryDistributionChart({ distribution = {} }) {
 export function SeverityDistributionChart({ comments = [] }) {
   const buckets = { Allow: 0, Flag: 0, 'Hide & Flag': 0 };
   for (const c of comments) {
-    if (c.error) continue;
-    const s = Number(c.toxicity_score || 0);
+    if (c.error || c.toxicity_score == null || (c.status && c.status !== 'classified')) continue;
+    const s = Number(c.toxicity_score);
     if (s < 0.3) buckets.Allow += 1;
     else if (s < 0.75) buckets.Flag += 1;
     else buckets['Hide & Flag'] += 1;

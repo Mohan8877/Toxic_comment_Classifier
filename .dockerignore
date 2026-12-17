@@ -37,6 +37,8 @@ backups/
 R220325/
 R220325.zip
 *.pdf
+*.tar.gz
+exp_v1_tuned.tar.gz
 frontend/node_modules/
 frontend/dist/
 models/backups/

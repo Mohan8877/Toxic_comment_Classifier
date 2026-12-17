@@ -1,11 +1,18 @@
 from __future__ import annotations
 
+import hashlib
+import json
 import logging
 import os
+import uuid
+from collections import OrderedDict
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
+from threading import Event, RLock
+from time import monotonic
 
-from fastapi import Depends, FastAPI, HTTPException, Query, status
+from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, Response
@@ -25,6 +32,7 @@ from api.schemas import (
     VideoAnalyzeResponse,
     VideoMetadataSchema,
     CommentResultSchema,
+    VideoJobResponse,
     VideoPdfReportRequest,
 )
 from database.crud import create_prediction_record
@@ -75,8 +83,108 @@ app.add_middleware(
     allow_origins=ALLOWED_ORIGINS or ["http://localhost:8501", "http://127.0.0.1:8501"],
     allow_credentials=False,
     allow_methods=["GET", "POST", "OPTIONS"],
-    allow_headers=["Content-Type", "X-API-Key"],
+    allow_headers=["Content-Type", "X-API-Key", "X-Idempotency-Key"],
 )
+
+_IDEMPOTENCY_LOCK = RLock()
+_IDEMPOTENCY_CACHE: OrderedDict[str, tuple[float, str, dict]] = OrderedDict()
+_IDEMPOTENCY_INFLIGHT: dict[str, tuple[str, Event]] = {}
+_IDEMPOTENCY_TTL_SECONDS = 120.0
+_IDEMPOTENCY_MAX_SIZE = 512
+
+_VIDEO_JOBS_LOCK = RLock()
+_VIDEO_JOBS: OrderedDict[str, dict] = OrderedDict()
+_VIDEO_JOBS_MAX = 64
+_VIDEO_JOB_MAX_ACTIVE = 16
+_VIDEO_JOB_TTL_SECONDS = 1800.0
+_VIDEO_JOB_EXECUTOR = ThreadPoolExecutor(max_workers=2)
+
+
+def _prune_expired_video_jobs(now: float) -> None:
+    for jid in list(_VIDEO_JOBS.keys()):
+        job = _VIDEO_JOBS[jid]
+        if job.get("status") in {"completed", "failed"} and job.get("expires_at", float("inf")) <= now:
+            _VIDEO_JOBS.pop(jid, None)
+
+
+def _build_idempotency_scope(
+    endpoint: str,
+    key: str | None,
+    request: Request | None = None,
+    x_api_key: str | None = None,
+) -> str | None:
+    if not key:
+        return None
+    if x_api_key:
+        caller = hashlib.sha256(x_api_key.encode("utf-8")).hexdigest()[:12]
+    elif request is not None and request.client is not None and request.client.host:
+        caller = request.client.host
+    else:
+        caller = "local"
+    return f"{endpoint}:{caller}:{key}"
+
+
+def _build_request_fingerprint(endpoint: str, payload: dict) -> str:
+    canonical = json.dumps({"endpoint": endpoint, **payload}, sort_keys=True, ensure_ascii=False)
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
+def _acquire_idempotency_slot(scoped_key: str | None, fingerprint: str) -> tuple[dict | None, Event | None]:
+    if not scoped_key:
+        return None, None
+    while True:
+        wait_event: Event | None = None
+        with _IDEMPOTENCY_LOCK:
+            now = monotonic()
+            item = _IDEMPOTENCY_CACHE.get(scoped_key)
+            if item is not None:
+                expires_at, stored_fp, payload = item
+                if now >= expires_at:
+                    _IDEMPOTENCY_CACHE.pop(scoped_key, None)
+                elif stored_fp != fingerprint:
+                    raise HTTPException(
+                        status_code=status.HTTP_409_CONFLICT,
+                        detail="X-Idempotency-Key was already used with a different request payload.",
+                    )
+                else:
+                    _IDEMPOTENCY_CACHE.move_to_end(scoped_key)
+                    return payload, None
+
+            inflight = _IDEMPOTENCY_INFLIGHT.get(scoped_key)
+            if inflight is not None:
+                inflight_fp, wait_event = inflight
+                if inflight_fp != fingerprint:
+                    raise HTTPException(
+                        status_code=status.HTTP_409_CONFLICT,
+                        detail="X-Idempotency-Key is already in progress with a different request payload.",
+                    )
+            else:
+                ev = Event()
+                _IDEMPOTENCY_INFLIGHT[scoped_key] = (fingerprint, ev)
+                return None, ev
+
+        if wait_event is not None:
+            wait_event.wait(timeout=30.0)
+
+
+def _release_idempotency_slot(
+    scoped_key: str | None,
+    fingerprint: str,
+    payload: dict | None,
+    ev: Event | None,
+) -> None:
+    if not scoped_key:
+        return
+    with _IDEMPOTENCY_LOCK:
+        if payload is not None:
+            expires_at = monotonic() + _IDEMPOTENCY_TTL_SECONDS
+            _IDEMPOTENCY_CACHE[scoped_key] = (expires_at, fingerprint, payload)
+            _IDEMPOTENCY_CACHE.move_to_end(scoped_key)
+            while len(_IDEMPOTENCY_CACHE) > _IDEMPOTENCY_MAX_SIZE:
+                _IDEMPOTENCY_CACHE.popitem(last=False)
+        _IDEMPOTENCY_INFLIGHT.pop(scoped_key, None)
+        if ev is not None:
+            ev.set()
 
 
 class ContentLengthLimitMiddleware:
@@ -216,42 +324,59 @@ def analytics(
 
 
 @app.post("/predict", response_model=PredictResponse, dependencies=[Depends(require_api_key), Depends(enforce_prediction_rate_limit)])
-def predict(req: PredictRequest, db: Session = Depends(get_db)) -> PredictResponse:
+def predict(
+    req: PredictRequest,
+    request: Request,
+    db: Session = Depends(get_db),
+    x_idempotency_key: str | None = Header(default=None, alias="X-Idempotency-Key"),
+    x_api_key: str | None = Header(default=None, alias="X-API-Key"),
+) -> PredictResponse:
     if not req.comment.strip():
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Comment text cannot be empty.")
+    scoped_key = _build_idempotency_scope("predict", x_idempotency_key, request, x_api_key)
+    fingerprint = _build_request_fingerprint("predict", {"comment": req.comment})
+    cached, inflight_ev = _acquire_idempotency_slot(scoped_key, fingerprint)
+    if cached is not None:
+        return PredictResponse(**cached)
+    stored_payload: dict | None = None
     try:
-        categories = predict_comment(req.comment)
-    except (FileNotFoundError, ModelUnavailableError) as exc:
-        logger.error("Model artifacts are unavailable (%s)", type(exc).__name__)
-        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="Classification model is unavailable.") from exc
-    except ValueError as exc:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
-    except Exception as exc:
-        logger.error("Prediction inference failed (%s)", type(exc).__name__)
-        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Inference failed. Check model availability and server logs.") from exc
+        try:
+            categories = predict_comment(req.comment)
+        except (FileNotFoundError, ModelUnavailableError) as exc:
+            logger.error("Model artifacts are unavailable (%s)", type(exc).__name__)
+            raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="Classification model is unavailable.") from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+        except Exception as exc:
+            logger.error("Prediction inference failed (%s)", type(exc).__name__)
+            raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Inference failed. Check model availability and server logs.") from exc
 
-    toxicity_score = calculate_toxicity_score(categories)
-    moderation_action = determine_moderation_action(toxicity_score)
-    is_toxic = toxicity_score >= 0.5
+        toxicity_score = calculate_toxicity_score(categories)
+        moderation_action = determine_moderation_action(toxicity_score)
+        is_toxic = toxicity_score >= 0.5
 
-    persistence_status = _persist_prediction_record(
-        db,
-        log_context="Prediction",
-        comment_text=req.comment,
-        toxicity_score=toxicity_score,
-        categories=categories,
-        moderation_status=moderation_action,
-    )
+        persistence_status = _persist_prediction_record(
+            db,
+            log_context="Prediction",
+            comment_text=req.comment,
+            toxicity_score=toxicity_score,
+            categories=categories,
+            moderation_status=moderation_action,
+        )
 
-    return PredictResponse(
-        is_toxic=is_toxic,
-        toxicity_score=toxicity_score,
-        categories=categories,
-        moderation_action=moderation_action,
-        model_version="distilbert_tuned_experimental",
-        classified_at=datetime.now(timezone.utc),
-        persistence_status=persistence_status,
-    )
+        resp = PredictResponse(
+            is_toxic=is_toxic,
+            toxicity_score=toxicity_score,
+            categories=categories,
+            moderation_action=moderation_action,
+            model_version="distilbert_tuned_experimental",
+            classified_at=datetime.now(timezone.utc),
+            persistence_status=persistence_status,
+        )
+        stored_payload = resp.model_dump(mode="json")
+        return resp
+    finally:
+        _release_idempotency_slot(scoped_key, fingerprint, stored_payload, inflight_ev)
 
 
 @app.post(
@@ -261,72 +386,119 @@ def predict(req: PredictRequest, db: Session = Depends(get_db)) -> PredictRespon
 )
 def predict_multilingual_legacy(
     req: MultilingualPredictRequest,
+    request: Request,
     db: Session = Depends(get_db),
+    x_idempotency_key: str | None = Header(default=None, alias="X-Idempotency-Key"),
+    x_api_key: str | None = Header(default=None, alias="X-API-Key"),
 ) -> MultilingualPredictResponse:
     """Backward-compatible alias for the canonical multilingual endpoint."""
-    return _predict_multilingual(req, db)
+    return _predict_multilingual(req, db, x_idempotency_key=x_idempotency_key, request=request, x_api_key=x_api_key)
 
 
 @app.post("/predict/multilingual", response_model=MultilingualPredictResponse, dependencies=[Depends(require_api_key), Depends(enforce_prediction_rate_limit)])
 def predict_multilingual(
     req: MultilingualPredictRequest,
+    request: Request,
     db: Session = Depends(get_db),
+    x_idempotency_key: str | None = Header(default=None, alias="X-Idempotency-Key"),
+    x_api_key: str | None = Header(default=None, alias="X-API-Key"),
 ) -> MultilingualPredictResponse:
-    return _predict_multilingual(req, db)
+    return _predict_multilingual(req, db, x_idempotency_key=x_idempotency_key, request=request, x_api_key=x_api_key)
 
 
-def _predict_multilingual(req: MultilingualPredictRequest, db: Session) -> MultilingualPredictResponse:
+def _predict_multilingual(
+    req: MultilingualPredictRequest,
+    db: Session,
+    *,
+    x_idempotency_key: str | None = None,
+    request: Request | None = None,
+    x_api_key: str | None = None,
+) -> MultilingualPredictResponse:
+    scoped_key = _build_idempotency_scope("multi", x_idempotency_key, request, x_api_key)
+    fingerprint = _build_request_fingerprint("multi", {"comment": req.comment, "language": req.language})
+    cached, inflight_ev = _acquire_idempotency_slot(scoped_key, fingerprint)
+    if cached is not None:
+        return MultilingualPredictResponse(**cached)
+    stored_payload: dict | None = None
     try:
-        result = predict_multilingual_comment(req.comment, req.language)
-    except TranslationError as exc:
-        logger.warning("Multilingual translation unavailable: %s", exc)
-        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="Translation service is unavailable; no classification was produced.") from exc
-    except (FileNotFoundError, ModelUnavailableError) as exc:
-        logger.error("Multilingual classification model is unavailable (%s)", type(exc).__name__)
-        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="Classification model is unavailable; no classification was produced.") from exc
-    except ValueError as exc:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
-    except Exception as exc:
-        logger.error("Multilingual inference failed (%s)", type(exc).__name__)
-        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Multilingual inference failed. Check model availability and server logs.") from exc
+        try:
+            result = predict_multilingual_comment(req.comment, req.language)
+        except TranslationError as exc:
+            logger.warning("Multilingual translation unavailable: %s", exc)
+            raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="Translation service is unavailable; no classification was produced.") from exc
+        except (FileNotFoundError, ModelUnavailableError) as exc:
+            logger.error("Multilingual classification model is unavailable (%s)", type(exc).__name__)
+            raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="Classification model is unavailable; no classification was produced.") from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+        except Exception as exc:
+            logger.error("Multilingual inference failed (%s)", type(exc).__name__)
+            raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Multilingual inference failed. Check model availability and server logs.") from exc
 
-    persistence_status = _persist_prediction_record(
-        db,
-        log_context="Multilingual prediction",
-        comment_text=req.comment,
-        toxicity_score=result["toxicity_score"],
-        categories=result["categories"],
-        moderation_status=result["moderation_action"],
-        original_language=result["detected_language"],
-        language_code=result["detected_language_code"],
-        translated_comment=result["translated_comment"],
-        translation_performed=result["translation_performed"],
-        translation_provider=result["translation_provider"],
-    )
+        persistence_status = _persist_prediction_record(
+            db,
+            log_context="Multilingual prediction",
+            comment_text=req.comment,
+            toxicity_score=result["toxicity_score"],
+            categories=result["categories"],
+            moderation_status=result["moderation_action"],
+            original_language=result["detected_language"],
+            language_code=result["detected_language_code"],
+            translated_comment=result["translated_comment"],
+            translation_performed=result["translation_performed"],
+            translation_provider=result["translation_provider"],
+        )
 
-    return MultilingualPredictResponse(
-        original_comment=result["original_comment"],
-        detected_language=result["detected_language"],
-        detected_language_code=result["detected_language_code"],
-        language_confidence=result["language_confidence"],
-        translated_comment=result["translated_comment"],
-        translation_performed=result["translation_performed"],
-        translation_provider=result["translation_provider"],
-        translation_status="translated" if result["translation_performed"] else "not_required",
-        processing_language="en",
-        categories=result["categories"],
-        toxicity_score=result["toxicity_score"],
-        is_toxic=result["is_toxic"],
-        moderation_action=result["moderation_action"],
-        model_version=result["model_version"],
-        classified_at=datetime.now(timezone.utc),
-        persistence_status=persistence_status,
-    )
+        resp = MultilingualPredictResponse(
+            original_comment=result["original_comment"],
+            detected_language=result["detected_language"],
+            detected_language_code=result["detected_language_code"],
+            language_confidence=result["language_confidence"],
+            translated_comment=result["translated_comment"],
+            translation_performed=result["translation_performed"],
+            translation_provider=result["translation_provider"],
+            translation_status="translated" if result["translation_performed"] else "not_required",
+            processing_language="en",
+            categories=result["categories"],
+            toxicity_score=result["toxicity_score"],
+            is_toxic=result["is_toxic"],
+            moderation_action=result["moderation_action"],
+            model_version=result["model_version"],
+            classified_at=datetime.now(timezone.utc),
+            persistence_status=persistence_status,
+        )
+        stored_payload = resp.model_dump(mode="json")
+        return resp
+    finally:
+        _release_idempotency_slot(scoped_key, fingerprint, stored_payload, inflight_ev)
 
 
 # ---------------------------------------------------------------------------
 # Video Comment Analysis
 # ---------------------------------------------------------------------------
+
+def _instagram_disabled_response_if_applicable(url: str) -> JSONResponse | None:
+    from src.config import is_instagram_analysis_enabled
+    from src.video_analysis import detect_platform
+
+    platform, _media_id = detect_platform(url)
+    if platform == "instagram" and not is_instagram_analysis_enabled():
+        return JSONResponse(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            content={
+                "code": "INSTAGRAM_ANALYSIS_DISABLED",
+                "status": "feature_disabled",
+                "platform": "instagram",
+                "title": "Instagram Analysis — Coming Soon",
+                "detail": (
+                    "We're working on Instagram comment analysis. "
+                    "This feature will be available in a future update. "
+                    "You can continue analyzing YouTube videos in the meantime."
+                ),
+            },
+        )
+    return None
+
 
 @app.post(
     "/analyze/video",
@@ -334,13 +506,17 @@ def _predict_multilingual(req: MultilingualPredictRequest, db: Session) -> Multi
     dependencies=[Depends(require_api_key), Depends(enforce_prediction_rate_limit)],
     summary="Analyze toxicity of comments on a YouTube or Instagram video",
 )
-def analyze_video(req: VideoAnalyzeRequest) -> VideoAnalyzeResponse:
+def analyze_video(req: VideoAnalyzeRequest) -> VideoAnalyzeResponse | JSONResponse:
     """
     Retrieve comments from the specified video URL and classify each one
     for toxicity using the existing DistilBERT model pipeline.
     Returns a comprehensive analysis report with per-comment results,
     aggregate statistics, and category breakdowns.
     """
+    disabled_resp = _instagram_disabled_response_if_applicable(req.url)
+    if disabled_resp is not None:
+        return disabled_resp
+
     from src.video_analysis import analyze_video_url, detect_platform
 
     try:
@@ -357,23 +533,24 @@ def analyze_video(req: VideoAnalyzeRequest) -> VideoAnalyzeResponse:
         logger.error("Video analysis unexpected error (%s): %s", type(exc).__name__, exc)
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Video analysis failed unexpectedly.") from exc
 
-    # Build fetch_result.retrieval_error (may not be on report directly)
     retrieval_error = None
     if report.retrieval_status not in {"ok", "empty"}:
         retrieval_error = {
-            "not_found": "Video not found or has been deleted.",
+            "not_found": "Video or media not found, deleted, or inaccessible to the authenticated account.",
             "private": "This video is private or unlisted.",
             "comments_disabled": "Comments are disabled for this video.",
-            "api_error": "YouTube API returned an error.",
+            "token_expired": "Instagram access token is invalid or expired. Refresh INSTAGRAM_ACCESS_TOKEN.",
+            "permission_denied": "Missing Instagram permissions (instagram_business_basic / instagram_business_manage_comments).",
+            "quota_exceeded": "Platform API quota or rate limit exceeded. Try again later.",
+            "api_error": "Platform API returned an error.",
             "api_not_available": (
-                "Instagram comment retrieval requires an approved Meta Business App. "
-                "This feature requires YOUTUBE_API_KEY or Meta App credentials."
+                "Instagram comment retrieval requires an approved Meta Business App with "
+                "'instagram_business_manage_comments' permission and INSTAGRAM_ACCESS_TOKEN configured."
             ),
         }.get(report.retrieval_status, f"Retrieval issue: {report.retrieval_status}")
 
-    all_comments = []
-    for r in report.comment_results:
-        all_comments.append(CommentResultSchema(
+    def _to_schema(r) -> CommentResultSchema:
+        return CommentResultSchema(
             comment_id=r.comment.comment_id,
             text=r.comment.text,
             author=r.comment.author,
@@ -384,24 +561,17 @@ def analyze_video(req: VideoAnalyzeRequest) -> VideoAnalyzeResponse:
             categories=r.categories,
             moderation_action=r.moderation_action,
             error=r.error,
-        ))
+            is_reply=getattr(r.comment, "is_reply", False),
+            detected_language_code=getattr(r, "detected_language_code", None),
+            translated_text=getattr(r, "translated_text", None),
+            translation_performed=getattr(r, "translation_performed", False),
+            status=getattr(r, "status", "classified"),
+        )
 
-    top_toxic = []
-    for r in report.top_toxic_comments:
-        top_toxic.append(CommentResultSchema(
-            comment_id=r.comment.comment_id,
-            text=r.comment.text,
-            author=r.comment.author,
-            like_count=r.comment.like_count,
-            published_at=r.comment.published_at,
-            is_toxic=r.is_toxic,
-            toxicity_score=r.toxicity_score,
-            categories=r.categories,
-            moderation_action=r.moderation_action,
-            error=r.error,
-        ))
+    all_comments = [_to_schema(r) for r in report.comment_results]
+    top_toxic = [_to_schema(r) for r in report.top_toxic_comments]
 
-    from src.pdf_report import build_video_analysis_pdf, get_video_report, store_video_report
+    from src.pdf_report import store_video_report
 
     response_obj = VideoAnalyzeResponse(
         metadata=VideoMetadataSchema(
@@ -425,9 +595,108 @@ def analyze_video(req: VideoAnalyzeRequest) -> VideoAnalyzeResponse:
         top_toxic_comments=top_toxic,
         all_comments=all_comments,
         generated_at=report.generated_at,
+        translation_failures=getattr(report, "translation_failures", 0),
+        unsupported_count=getattr(report, "unsupported_count", 0),
+        skipped_count=getattr(report, "skipped_count", 0),
+        replies_count=getattr(report, "replies_count", 0),
+        language_distribution=getattr(report, "language_distribution", {}),
     )
     response_obj.report_id = store_video_report(response_obj.model_dump())
     return response_obj
+
+
+def _run_video_job(job_id: str, url: str, max_comments: int) -> None:
+    with _VIDEO_JOBS_LOCK:
+        if job_id in _VIDEO_JOBS:
+            _VIDEO_JOBS[job_id]["status"] = "running"
+    try:
+        req = VideoAnalyzeRequest(url=url, max_comments=max_comments)
+        res = analyze_video(req)
+        with _VIDEO_JOBS_LOCK:
+            if job_id in _VIDEO_JOBS:
+                _VIDEO_JOBS[job_id]["status"] = "completed"
+                _VIDEO_JOBS[job_id]["result"] = res
+                _VIDEO_JOBS[job_id]["expires_at"] = monotonic() + _VIDEO_JOB_TTL_SECONDS
+    except HTTPException as exc:
+        with _VIDEO_JOBS_LOCK:
+            if job_id in _VIDEO_JOBS:
+                _VIDEO_JOBS[job_id]["status"] = "failed"
+                _VIDEO_JOBS[job_id]["error"] = str(exc.detail)
+                _VIDEO_JOBS[job_id]["expires_at"] = monotonic() + _VIDEO_JOB_TTL_SECONDS
+    except Exception as exc:
+        with _VIDEO_JOBS_LOCK:
+            if job_id in _VIDEO_JOBS:
+                _VIDEO_JOBS[job_id]["status"] = "failed"
+                _VIDEO_JOBS[job_id]["error"] = f"Video analysis job failed ({type(exc).__name__})."
+                _VIDEO_JOBS[job_id]["expires_at"] = monotonic() + _VIDEO_JOB_TTL_SECONDS
+
+
+@app.post(
+    "/analyze/video/jobs",
+    response_model=VideoJobResponse,
+    dependencies=[Depends(require_api_key), Depends(enforce_prediction_rate_limit)],
+    summary="Start an asynchronous video comment analysis job",
+)
+def create_video_analysis_job(req: VideoAnalyzeRequest) -> VideoJobResponse | JSONResponse:
+    disabled_resp = _instagram_disabled_response_if_applicable(req.url)
+    if disabled_resp is not None:
+        return disabled_resp
+
+    job_id = uuid.uuid4().hex
+    now = monotonic()
+    with _VIDEO_JOBS_LOCK:
+        _prune_expired_video_jobs(now)
+        active_count = sum(1 for j in _VIDEO_JOBS.values() if j.get("status") in {"pending", "running"})
+        if active_count >= _VIDEO_JOB_MAX_ACTIVE:
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="Video analysis queue is currently busy. Please retry in a few seconds.",
+                headers={"Retry-After": "5"},
+            )
+        while len(_VIDEO_JOBS) >= _VIDEO_JOBS_MAX:
+            evicted = False
+            for existing_id in list(_VIDEO_JOBS.keys()):
+                if _VIDEO_JOBS[existing_id].get("status") in {"completed", "failed"}:
+                    _VIDEO_JOBS.pop(existing_id, None)
+                    evicted = True
+                    break
+            if not evicted:
+                raise HTTPException(
+                    status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                    detail="Video analysis job capacity is currently full. Please retry shortly.",
+                    headers={"Retry-After": "5"},
+                )
+        _VIDEO_JOBS[job_id] = {
+            "job_id": job_id,
+            "status": "pending",
+            "result": None,
+            "error": None,
+            "expires_at": now + _VIDEO_JOB_TTL_SECONDS,
+        }
+        _VIDEO_JOBS.move_to_end(job_id)
+    _VIDEO_JOB_EXECUTOR.submit(_run_video_job, job_id, req.url, req.max_comments)
+    return VideoJobResponse(job_id=job_id, status="pending")
+
+
+@app.get(
+    "/analyze/video/jobs/{job_id}",
+    response_model=VideoJobResponse,
+    dependencies=[Depends(require_api_key)],
+    summary="Poll status of an asynchronous video comment analysis job",
+)
+def get_video_analysis_job(job_id: str) -> VideoJobResponse:
+    now = monotonic()
+    with _VIDEO_JOBS_LOCK:
+        _prune_expired_video_jobs(now)
+        job = _VIDEO_JOBS.get(job_id)
+    if job is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Video analysis job not found or expired.")
+    return VideoJobResponse(
+        job_id=job["job_id"],
+        status=job["status"],
+        result=job["result"],
+        error=job["error"],
+    )
 
 
 @app.post(

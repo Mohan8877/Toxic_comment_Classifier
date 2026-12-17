@@ -11,20 +11,23 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends fonts-dejavu-core fonts-noto-core && \
+    rm -rf /var/lib/apt/lists/*
+
 COPY requirements-backend.txt ./
 RUN python -m pip install --upgrade pip setuptools wheel && \
     python -m pip install --index-url https://download.pytorch.org/whl/cpu --timeout 180 --retries 5 --no-cache-dir torch==2.6.0 && \
-    python -m pip install --timeout 180 --retries 5 --no-cache-dir -r requirements-backend.txt langdetect==1.0.9
-
-COPY api ./api
-COPY database ./database
-COPY src ./src
-COPY models/distilbert_experiments/exp_v1_tuned ./models/distilbert_experiments/exp_v1_tuned
+    python -m pip install --timeout 180 --retries 5 --no-cache-dir -r requirements-backend.txt
 
 RUN useradd --create-home --shell /bin/bash appuser && \
     mkdir -p /app/data && \
-    chmod -R a+rX /app/models/distilbert_experiments/exp_v1_tuned && \
-    chown -R appuser:appuser /app
+    chown appuser:appuser /app/data
+
+COPY --chown=appuser:appuser models/distilbert_experiments/exp_v1_tuned ./models/distilbert_experiments/exp_v1_tuned
+COPY --chown=appuser:appuser api ./api
+COPY --chown=appuser:appuser database ./database
+COPY --chown=appuser:appuser src ./src
 
 USER appuser
 

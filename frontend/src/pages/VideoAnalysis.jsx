@@ -34,6 +34,7 @@ export default function VideoAnalysis() {
   const [maxComments, setMaxComments] = useState(200);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [featureNotice, setFeatureNotice] = useState(null);
   const [report, setReport] = useState(null);
   const [pdfLoading, setPdfLoading] = useState(false);
   const [pdfError, setPdfError] = useState('');
@@ -53,13 +54,23 @@ export default function VideoAnalysis() {
     if (loading || !url.trim()) return;
     setLoading(true);
     setError('');
+    setFeatureNotice(null);
     setPage(0);
     try {
       const res = await analyzeVideoUrl(url, maxComments);
       setReport(res);
     } catch (err) {
       setReport(null);
-      setError(err.message);
+      if (err?.isFeatureDisabled) {
+        setError('');
+        setFeatureNotice({
+          title: err.featureTitle || 'Instagram Analysis — Coming Soon',
+          message: err.message,
+        });
+      } else {
+        setFeatureNotice(null);
+        setError(err.message);
+      }
     } finally {
       setLoading(false);
     }
@@ -69,29 +80,34 @@ export default function VideoAnalysis() {
     setUrl('');
     setReport(null);
     setError('');
+    setFeatureNotice(null);
     setFilterTox('all');
     setFilterCat('all');
     setSearchTerm('');
     setPage(0);
   };
 
+  const isClassifiedComment = (c) =>
+    (c?.status || 'classified') === 'classified' && c?.is_toxic !== null && c?.is_toxic !== undefined && !c?.error;
+
   const filteredComments = useMemo(() => {
     if (!report?.all_comments) return [];
     let list = [...report.all_comments];
-    if (filterTox === 'toxic') list = list.filter((c) => c.is_toxic);
-    if (filterTox === 'clean') list = list.filter((c) => !c.is_toxic);
+    if (filterTox === 'toxic') list = list.filter((c) => isClassifiedComment(c) && c.is_toxic === true);
+    if (filterTox === 'clean') list = list.filter((c) => isClassifiedComment(c) && c.is_toxic === false);
+    if (filterTox === 'unclassified') list = list.filter((c) => !isClassifiedComment(c));
     if (filterCat !== 'all') {
-      list = list.filter((c) => Number(c.categories?.[filterCat] ?? 0) >= 0.5);
+      list = list.filter((c) => isClassifiedComment(c) && Number(c.categories?.[filterCat] ?? 0) >= 0.5);
     }
     if (searchTerm.trim()) {
       const q = searchTerm.trim().toLowerCase();
       list = list.filter((c) => String(c.text || '').toLowerCase().includes(q));
     }
-    list.sort((a, b) =>
-      sortOrder === 'desc'
-        ? Number(b.toxicity_score) - Number(a.toxicity_score)
-        : Number(a.toxicity_score) - Number(b.toxicity_score)
-    );
+    list.sort((a, b) => {
+      const sa = isClassifiedComment(a) && a.toxicity_score != null ? Number(a.toxicity_score) : -1;
+      const sb = isClassifiedComment(b) && b.toxicity_score != null ? Number(b.toxicity_score) : -1;
+      return sortOrder === 'desc' ? sb - sa : sa - sb;
+    });
     return list;
   }, [report, filterTox, filterCat, searchTerm, sortOrder]);
 
@@ -233,7 +249,10 @@ export default function VideoAnalysis() {
           type="url"
           className="neu-inset neu-input"
           value={url}
-          onChange={(e) => setUrl(e.target.value)}
+          onChange={(e) => {
+            setUrl(e.target.value);
+            if (featureNotice) setFeatureNotice(null);
+          }}
           placeholder="https://www.youtube.com/watch?v=... or https://www.instagram.com/reel/..."
         />
 
@@ -264,6 +283,16 @@ export default function VideoAnalysis() {
           </div>
         </div>
       </form>
+
+      {featureNotice && (
+        <div className="alert-box info" style={{ marginTop: '1.25rem', alignItems: 'flex-start' }}>
+          <Info size={18} style={{ flexShrink: 0, marginTop: '0.15rem' }} />
+          <div>
+            <div style={{ fontWeight: 700, marginBottom: '0.25rem' }}>{featureNotice.title}</div>
+            <div>{featureNotice.message}</div>
+          </div>
+        </div>
+      )}
 
       {error && (
         <div className="alert-box error" style={{ marginTop: '1.25rem' }}>
@@ -362,11 +391,28 @@ export default function VideoAnalysis() {
                 </div>
                 <div className="neu-card">
                   <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Toxicity Rate</div>
-                  <div style={{ fontSize: '1.6rem', fontWeight: 800, fontFamily: 'var(--font-mono)', color: report.toxicity_rate >= 0.3 ? '#ef4444' : '#4ade80', marginTop: '0.25rem' }}>
-                    {(report.toxicity_rate * 100).toFixed(1)}%
+                  <div
+                    style={{
+                      fontSize: '1.6rem',
+                      fontWeight: 800,
+                      fontFamily: 'var(--font-mono)',
+                      color: report.total_analyzed === 0 ? 'var(--text-muted)' : (report.toxicity_rate >= 0.3 ? '#ef4444' : '#4ade80'),
+                      marginTop: '0.25rem',
+                    }}
+                  >
+                    {report.total_analyzed > 0 ? `${(report.toxicity_rate * 100).toFixed(1)}%` : 'N/A'}
                   </div>
                 </div>
               </div>
+
+              {(report.total_failed > 0 || report.skipped_count > 0) && (
+                <div className="alert-box info">
+                  <Info size={18} />
+                  <span>
+                    Analysis coverage: {report.total_analyzed} classified, {report.skipped_count || 0} skipped (empty/emoji-only/non-linguistic), {report.total_failed || 0} failed/unsupported out of {report.total_retrieved} retrieved.
+                  </span>
+                </div>
+              )}
 
               {/* Charts */}
               <div className="grid-3">
@@ -395,6 +441,7 @@ export default function VideoAnalysis() {
                     <option value="all" style={{ background: '#120e10' }}>All Comments</option>
                     <option value="toxic" style={{ background: '#120e10' }}>Toxic Only</option>
                     <option value="clean" style={{ background: '#120e10' }}>Non-Toxic Only</option>
+                    <option value="unclassified" style={{ background: '#120e10' }}>Unclassified Only</option>
                   </select>
 
                   <select className="neu-inset neu-select" value={filterCat} onChange={(e) => { setFilterCat(e.target.value); setPage(0); }}>
@@ -434,20 +481,32 @@ export default function VideoAnalysis() {
                       </tr>
                     </thead>
                     <tbody>
-                      {pagedComments.map((c, idx) => (
-                        <tr key={c.comment_id || idx}>
-                          <td style={{ maxWidth: 520, color: 'var(--text-primary)' }}>{c.text}</td>
-                          <td>
-                            <span className={`status-pill ${c.is_toxic ? 'toxic' : 'clean'}`}>
-                              {c.is_toxic ? 'TOXIC' : 'NON-TOXIC'}
-                            </span>
-                          </td>
-                          <td style={{ fontFamily: 'var(--font-mono)', color: c.is_toxic ? '#ef4444' : '#4ade80' }}>
-                            {Number(c.toxicity_score).toFixed(4)}
-                          </td>
-                          <td>{String(c.moderation_action || '').replace(/_/g, ' ')}</td>
-                        </tr>
-                      ))}
+                      {pagedComments.map((c, idx) => {
+                        const classified = isClassifiedComment(c);
+                        const statusLabel = classified
+                          ? (c.is_toxic ? 'TOXIC' : 'NON-TOXIC')
+                          : String(c.status || 'unclassified').replace(/_/g, ' ').toUpperCase();
+                        const pillClass = classified ? (c.is_toxic ? 'toxic' : 'clean') : 'neutral';
+                        const scoreDisplay = classified && c.toxicity_score != null ? Number(c.toxicity_score).toFixed(4) : 'N/A';
+                        const scoreColor = !classified ? 'var(--text-muted)' : (c.is_toxic ? '#ef4444' : '#4ade80');
+                        const actionDisplay = classified
+                          ? String(c.moderation_action || '').replace(/_/g, ' ')
+                          : (c.error || String(c.moderation_action || c.status || '').replace(/_/g, ' '));
+                        return (
+                          <tr key={c.comment_id || idx}>
+                            <td style={{ maxWidth: 520, color: 'var(--text-primary)' }}>{c.text}</td>
+                            <td>
+                              <span className={`status-pill ${pillClass}`}>
+                                {statusLabel}
+                              </span>
+                            </td>
+                            <td style={{ fontFamily: 'var(--font-mono)', color: scoreColor }}>
+                              {scoreDisplay}
+                            </td>
+                            <td>{actionDisplay}</td>
+                          </tr>
+                        );
+                      })}
                     </tbody>
                   </table>
                 </div>
