@@ -5,3 +5,7 @@ sentencepiece==0.2.0
 sqlalchemy==2.0.36
 python-dotenv==1.0.1
 numpy==1.26.4
+reportlab>=4.0.0
+psycopg2-binary==2.9.10
+langdetect==1.0.9
+requests==2.34.2
