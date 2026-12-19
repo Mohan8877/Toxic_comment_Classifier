@@ -1,0 +1,20 @@
+{
+  "onnx_status": "available",
+  "int8_dynamic_quantization": {
+    "artifact_path": "/home/mohan-r220325/Desktop/TOXIC_DL/models/multilingual_experiments/v3/optimized/xlmr_int8_dynamic.pt",
+    "quantization_time_s": 2.88,
+    "original_dir_size_mb": 1077.02,
+    "original_weights_mb": 1060.69,
+    "int8_state_dict_mb": 816.1,
+    "eval_samples": 200,
+    "original_elapsed_s": 154.982,
+    "int8_elapsed_s": 100.15,
+    "speedup_ratio": 1.55,
+    "original_micro_f1": 0.8227,
+    "int8_micro_f1": 0.782,
+    "original_macro_f1": 0.5814,
+    "int8_macro_f1": 0.7057,
+    "original_lang_macro_tox_f1": 0.7668,
+    "int8_lang_macro_tox_f1": 0.744
+  }
+}

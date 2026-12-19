@@ -1,0 +1,7 @@
+source_dataset,rows,languages,toxic_known,toxic_positive
+bengali_hatespeech,29801,1,29801,9934
+jigsaw_toxic_comment,159030,1,159030,15209
+offenseval_dravidian,54306,3,54306,10982
+roman_urdu_hatespeech,9983,1,9983,3717
+telugu_hatespeech,34767,1,34767,367
+textdetox_multilingual,70150,15,70150,34679

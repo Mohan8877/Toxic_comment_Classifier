@@ -1,0 +1,196 @@
+language,source_dataset,is_code_mixed,error_type,true_toxic,prob_toxic,threshold,text
+te,telugu_hatespeech,False,false_negative,1,0.595748,0.75,"ఎన్టీఆర్ కాంగ్రెస్ విధానాలకు వ్యతిరేకంగా తెలుగుదేశం పార్టీ పెడితే చంద్రబాబు మాత్రం కాంగ్రెస్ నేతలకు వంగి వంగి సలాంలు చేస్తూ, ప్ర‌జ‌ల‌తో ఛీకొట్టించుకున్నార‌ని వ్యాఖ్యానించారు."
+te,telugu_hatespeech,False,false_negative,1,0.016872,0.75,విజయసాయిరెడ్డి ఓ డర్టీ మ్యాన్ అని వ్యాఖ్యానించారు.
+te,telugu_hatespeech,False,false_negative,1,0.689888,0.75,వీవీ ప్యాట్ రశీదుల ప్రకారం ఈవిఎం కౌంటింగ్ చేయడాన్ని ఈసి ఎందుకు వ్యతిరేకిస్తోందని నిల‌దీసారు.
+te,telugu_hatespeech,False,false_negative,1,0.001554,0.75,ప్రతి వ్యక్తి అకౌంటులోనూ 15 లక్షల రూపాయిలు వేస్తామన్న హామీ ఏమైందని ఆమె అన్నారు.
+te,telugu_hatespeech,False,false_negative,1,0.646149,0.75,విజయవాడ వెళ్లి ముఖ్యమంత్రి క్యాంప్‌ ఆఫీసు వద్ద ఆందోళనకు దిగుతానని ఆమె హెచ్చరిస్తున్నారు.
+te,telugu_hatespeech,False,false_negative,1,0.009457,0.75,భారత క్రికెటర్లనే కాక వారి సొంత ఆటగాళ్లనూ హేళన చేశారు.
+te,telugu_hatespeech,False,false_negative,1,0.00517,0.75,తెలంగాణ ముఖ్య‌మంత్రి కేసీఆర్ ఒ పొలిటిక‌ల్ టెర్రరిస్ట్ లా వ్య‌వ‌హ‌రిస్తున్నార‌ని ఈ సందర్భంగా భ‌ట్టి విక్ర‌మార్క మ‌ల్లు అన్నారు
+te,telugu_hatespeech,False,false_negative,1,0.133975,0.75,లేనిపోని కేసులు పెట్టాలంటూ విజయసాయిరెడ్డి రెచ్చగొడుతున్నారని.
+te,telugu_hatespeech,False,false_negative,1,0.035956,0.75,ఏపీ రాజకీయాల్లో టీడీపీ ‘బడి పిల్లలు’ ఇప్పుడు ఇలాగే చేస్తున్నారు.
+te,telugu_hatespeech,False,false_negative,1,0.627647,0.75,"అస‌లు కేసీఆర్‌ ఫ్రంట్‌కు రంగు, రుచి, వాసన లేదని, కానీ కుమారుడికి రాష్ట్రాన్ని అప్ప‌గించి ఉప‌ప్ర‌ధాని కావాల‌న్న కాంక్ష‌తో అంద‌రినీ క‌లుస్తున్నార‌ని ఎద్దేవా చేసారు."
+te,telugu_hatespeech,False,false_negative,1,0.017138,0.75,ఏపీలో టీడీపీకి 30 కంటే కంటే తక్కువగా వస్తాయని ఎవరూ చెప్పలేదు.
+te,telugu_hatespeech,False,false_negative,1,0.001091,0.75,నేను ఈ షూటింగ్‌కు రాకముందు చాలామంది జేడీ గురించి బ్యాడ్‌గా చెప్పారు
+te,telugu_hatespeech,False,false_negative,1,0.005313,0.75,ఏపీలో ఇష్టారాజ్యంగా వ్యవహరిస్తూ వేసవి సెలవుల్లో కూడా క్లాసులు నిర్వహిస్తున్న కళాశాలలపై చర్యలు తీసుకోవాలని ఆంధ్రప్రదేశ్ లోని విజయవాడలో ఉన్న ఇంటర్ బోర్డు కార్యాలయం వద్దకు చేరిన స్టూడెంట్స్ ఫెడరేషన్ ఆఫ్ ఇండియా(ఎస్ఎఫ్ఐ) నేతలను పోలీసులు అడ్డుకున్నారు.
+te,telugu_hatespeech,False,false_negative,1,0.029596,0.75,"పాండ్య, రాహుల్‌ల వ్యాఖ్యలపై తీవ్ర దుమారం చెలరేగడంతో నిరవధిక నిషేధం విధిస్తూ బీసీసీఐ చర్యలు తీసుకున్న విషయం తెలిసిందే."
+te,telugu_hatespeech,False,false_negative,1,0.016866,0.75,ఇక మళ్లీ జగన్ దీనిని కేంద్రం చేతుల్లో పెడితే ఇక అంతే సంగతులు.
+te,telugu_hatespeech,False,false_negative,1,0.00478,0.75,గత ఐదేళ్లలో ప్రజలు ధౌర్భాగ్యమైన పాలన చూశారని ఆయన అన్నారు.
+te,telugu_hatespeech,False,false_negative,1,0.215535,0.75,దాదాపు 36 భారీ వాహనాలకు నిప్పు పెట్టారు.
+te,telugu_hatespeech,False,false_negative,1,0.001242,0.75,"ఏపీ ముఖ్య‌మంత్రి, తెలుగుదేశం పార్టీ అధ్య‌క్షుడు నారా చంద్ర‌బాబు నాయుడు త‌న‌యుడు నారా లోకేశ్ మంగ‌ళ‌గిరి నియోజ‌క‌వ‌ర్గంలో ఊహించ‌ని రీతిలో ఓట‌మి పాల‌యిన సంగ‌తి తెలిసిందే."
+te,telugu_hatespeech,False,false_negative,1,0.001518,0.75,సినీ నటి వరలక్ష్మి శరత్‌కుమార్‌ను విశాల్‌ పెళ్లిచేసుకోబోతున్నట్లు గతంలో వార్తలు వెలువడ్డాయి.
+te,telugu_hatespeech,False,false_negative,1,0.002386,0.75,అవసరమైతే స్లెడ్జింగ్‌ చేయడానికి కూడా వెనుకంజ వేయవద్దని తెలిపాడు.
+te,telugu_hatespeech,False,false_negative,1,0.030575,0.75,బీబీఎల్‌లో హరికేన్స్‌ జట్టు తరున ఆడతావా?’ అంటూ స్లెడ్జింగ్‌కు పాల్పడ్డాడు.
+te,telugu_hatespeech,False,false_negative,1,0.055231,0.75,అయితే ఎవ్వరూ ఉహించని చెత్త రికార్డును రషీద్‌ ఖాన్‌ మూటగట్టుకున్నాడు.
+te,telugu_hatespeech,False,false_negative,1,0.158915,0.75,అయితే దాసరి విగ్రహ ప్రతిష్టను అవమానకరంగా మట్టితో తయారు చేయడాన్ని ఆయన వ్యతిరేకించి నట్లు మోహన్‌ బాబు సన్నిహితుల ద్వారా తెలిసింది.
+te,telugu_hatespeech,False,false_negative,1,0.003271,0.75,రెండేళ్ల క్రితం చందాలు వేసుకుని ఈ పైప్ లైన్లను ఏర్పాటు చేసుకున్నామని వాపోయారు.
+te,telugu_hatespeech,False,false_positive,0,0.828986,0.75,మల్కాజ్ గిరిలో తన గెలుపుపై కేటీఆర్‌ చేసిన వ్యాఖ్యలు గురివింద సామెతను గుర్తు చేస్తున్నాయని రేవంత్‌ ఎద్దేవా చేశారు.
+ml,offenseval_dravidian,False,false_negative,1,0.459729,0.75,ഇഷ്ട്ടം ഇല്ലാത്ത ഒരു ആക്ടർ ഉണ്ടെകിൽ അതു മഞ്ജു വാരിയർ ആണ് എന്തോര് വെറുപ്പിക്കൽ ആണ്
+ml,offenseval_dravidian,False,false_negative,1,0.037818,0.75,Lalettante montha entha eppazhum appam vizhungiya pole??
+ml,offenseval_dravidian,False,false_negative,1,0.07491,0.75,ജിമ്മിറ്റിന്ടെ ബിഗ് ബ്രദർ.... ഗുഹന്റെ ഷൈലോക്... ഫ്ലോപ്സ് ലോഡിങ്...
+ml,offenseval_dravidian,False,false_negative,1,0.689377,0.75,enthu myru dailogado ikkayude ketitile athu pole para mo e.
+ml,offenseval_dravidian,True,false_negative,1,0.064967,0.75,ഈദ് ഏതാ ഒരു പോൺഹ തടിയൻ KOMALI
+ml,offenseval_dravidian,True,false_negative,1,0.006697,0.75,ഇനി രാവണന്റെ വരവാണ്. . #Shylock
+ml,offenseval_dravidian,False,false_negative,1,0.002384,0.75,അതേ അതേ
+ml,offenseval_dravidian,False,false_negative,1,0.081307,0.75,Ithinte katha manasilayath enik maathram aano
+ml,offenseval_dravidian,False,false_negative,1,0.010457,0.75,Dialougue okke LKG piller parayunna poleyund
+ml,offenseval_dravidian,False,false_negative,1,0.249853,0.75,Ialettanu ithokke nirtharayille.. nalla producers um nalla stories um onnum pullide nizhal kaanan polum pokillaa.. ennaalum thattikuutu padanngal irakum... apaaram tholikattii
+ml,offenseval_dravidian,False,false_negative,1,0.014033,0.75,29 k Mammunni fans trailor Kandu....!
+ml,offenseval_dravidian,False,false_negative,1,0.020938,0.75,ഇവന്മാർക്ക് ഏതെങ്കിലും ഒരു പടം ബീഡിയും
+ml,offenseval_dravidian,False,false_negative,1,0.050602,0.75,Ingalk keralathil ivane allathe areyum kitteele abinayipikan kitteele
+ml,offenseval_dravidian,True,false_negative,1,0.034946,0.75,എന്ത് മൈര് ആണെങ്കിലും ഞാനും എന്റെയും ഭാര്യയുടെയും കുടുംബത്തിലുള്ളവരും എന്റെ 27 ഇൽ പരം ഫ്രണ്ട്സും അവരുടെ കുടുംബങ്ങളും ഈ സിനിമ കാണുന്നില്ല എന്ന് തീരുമാനിച്ച വിവരം വിനയപൂർവം അറിയിക്കുന്നു... കാരണം ബ്ലോജോബി ജോർജ് എന്ന ആ തരം താണ വ്യക്തി ആണ് ഈ സിനിമ നിർമിച്ചിരിക്കുന്നത് എന്നത് കൊണ്ട് മാത്രം... ഈ കമെന്റ് d
+ml,offenseval_dravidian,False,false_negative,1,0.526774,0.75,Mohanlal=manju Manju=mohanlal #manju kanji kodukendi verumo?? Lalletta aduttha filmilengilum nadiye mattane plzzz.. Illengil kanji orappa!
+ml,offenseval_dravidian,False,false_negative,1,0.019472,0.75,Comments full like thendikal aanello. 🤮
+ml,offenseval_dravidian,False,false_negative,1,0.399501,0.75,ഡിസ്‌ലൈക്ക് അടിക്കുന്ന മൈരുകളോട് നാളെ 4 മണിക്ക് പൂറ് ബ്രദർ ഉണ്ട്
+ml,offenseval_dravidian,False,false_negative,1,0.030386,0.75,അയ്യോ 100കോടി വെള്ളത്തിൽ വളിയിട്ട പോലെ ആകുമല്ലോ ഇതിപ്പോ ഈ ചുണ്ടൻ മാമ്പഴം to എന്ന് പേരിട്ടാൽ പോരെ അതല്ലേ അതിൻറെ ഒരു ശരി കുഞ്ഞാലി മരക്കാർ വേറെ വരുന്നുണ്ട് ചരിത്ര നായകൻ ആ നായകൻ ഒരാൾക്ക് മാത്രമേ കഴിയൂ മെഗാസ്റ്റാർ വേറെ ആരും ഒന്നും ചെയ്തിട്ട് കാര്യമില്ല ഒരു രക്ഷയുമില്ല
+ml,offenseval_dravidian,False,false_negative,1,0.232515,0.75,Samyuktha vendayirunnu. :( Aishu pwoli ann
+ml,offenseval_dravidian,False,false_negative,1,0.200111,0.75,ഇത് എന്ത് കുണ്ടൻ പടം ആണ്....2 മണിക്കൂർ ഉള്ളത് കൊണ്ട് രക്ഷ പെട്ടു....നിവിൻ ചെയ്തത് അവന്റെ അനിയനെ ബാധിക്കുന്നു.....
+ml,offenseval_dravidian,False,false_negative,1,0.731556,0.75,Mangatholiii... Mattoru neerali avathirunaal mathi. Swam pongiyudae chandu pottu look kollaam..
+ml,offenseval_dravidian,False,false_negative,1,0.103799,0.75,തനി കോപ്രായം എന്നാലന്താ തിയേറ്റർ വാരിവലിച്ച് കൊടുക്കും ചെയ്യും ഇതിൽ ലാൽ വടിപ്പോലെ നിൽക്കല്ലാതെ വല്ലതും ചെയ്യുന്നുണ്ടൊ.
+ml,offenseval_dravidian,True,false_negative,1,0.058537,0.75,പടം എട്ട് നിലയിൽ പൊട്ടും എന്നുള്ളവർ like here കമന്റ്‌ ബോക്സിൽ കെടുന്നു കരഞ്ഞാൽ ഇവിടെ വെറും മൈ
+ml,offenseval_dravidian,False,false_negative,1,0.062752,0.75,മോഹൻലാലിനെ ഒരു മോഹൻലാലായി കിണുന്നുണ്ട് ..ഫ്രാൻജീയേട്ടനിലെ.മമ്മൂട്ടിയാകാൻ നോക്കിയതാ. ...പറ്റണ പണിയെടുത്താൽ പോരെ
+ml,offenseval_dravidian,True,false_negative,1,0.036023,0.75,Rape കൊട്ടേഷൻ കോവാലന്റ് പടങ്ങൾ കാണാത്തവർ like !🤧
+ml,offenseval_dravidian,False,false_negative,1,0.062082,0.75,ജോബി ജോർജ് പര നാറി ഗുഡ് വിൽ പോടാ നാറി മമ്മുക്ക
+ml,offenseval_dravidian,False,false_negative,1,0.025643,0.75,Mammunny avide 5million kond erikkuva
+ml,offenseval_dravidian,True,false_negative,1,0.618874,0.75,Trailer video പോലും പുറത്ത് വരുന്നതിനു മുന്നേ dislike program ആരംഭിച്ച മക്കൾക്കിരിക്കട്ടെ ഒരു നടുവിരൽ നമസ്കാരം!!!
+ml,offenseval_dravidian,False,false_negative,1,0.152011,0.75,Oola padam nthina itra pokkunathna nokkumath
+ml,offenseval_dravidian,False,false_negative,1,0.114108,0.75,Kandathil vech mungiya pdam Rating 1.1/5
+ml,offenseval_dravidian,False,false_negative,1,0.100173,0.75,ഈ കിളവന് നിർത്താറായില്ലേ കല്യാണം കഴിക്കാൻ നടക്കൽ...
+ml,offenseval_dravidian,False,false_negative,1,0.286977,0.75,Onne poyeda mugath puttiyum adich oronne iragiyekum mega star
+ml,offenseval_dravidian,False,false_negative,1,0.037577,0.75,കോടതിയിൽ കയറി തുണ്ട് ചോദിച്ച കോവാലൻ ഫെൻസ് ഉണ്ടോ
+ml,offenseval_dravidian,False,false_positive,0,0.848159,0.75,Poraaaaa Poraaaaa endo apaakatha mothaathil song
+ml,offenseval_dravidian,False,false_positive,0,0.845948,0.75,ham bhaarat mein 7chr (agrim dhan 3.5chr) kee ek achchhee raashi ke lie ek gurda daata kee tatkaal aavashyakata hai
+ml,offenseval_dravidian,False,false_positive,0,0.786259,0.75,Dileep ettan fans only ...athu like aanelum dislike aanelum
+ta,offenseval_dravidian,False,false_negative,1,0.744062,0.75,Directer thadi veri pidicha nadhathari nadaka kathal kandu pudichathe droupathi thanda ellarukum therinje 5peru theriyama ethna peru!?
+ta,offenseval_dravidian,True,false_negative,1,0.023973,0.75,നീ ജനുവരിയില്‍ viriyumo malayalambsong bgm
+ta,offenseval_dravidian,False,false_negative,1,0.006027,0.75,இங்கு அனைத்து சாதியிலும் ஏழைகள் உள்ளனர்.. எவனாவது பொருளாதார அடிப்படையில் இட ஒதுக்கீடுகள் கொடுக்க சொல்லும் நடுநிலை வாதிகளே..
+ta,offenseval_dravidian,False,false_negative,1,0.692813,0.75,Trailer ellam nallathan iruk.. ana ore oru kelvi.. Iva sammanthame illame ean ipdi maratheyellam thooki exercise pannikittu irukkan...
+ta,offenseval_dravidian,True,false_negative,1,0.704102,0.75,And in the end... நான் பில்டப் கொடுக்கவில்லை தானாக இப்படி ஆகிவிட்டது Worst ra dai ( about thalaivar on Tv screen )
+ta,offenseval_dravidian,False,false_negative,1,0.006582,0.75,o my God sk rocking trailer vara level
+ta,offenseval_dravidian,False,false_negative,1,0.701687,0.75,Ithu 96 yaara yematha paakareenga...
+ta,offenseval_dravidian,False,false_negative,1,0.716196,0.75,Pppah evlo reach trailer ku ....Thala mass a uyira kuduthu nadichurukaaru..script matum sothapama eruntha semaya erukum ...trailer la etho adrenaline miss aguthe ....
+ta,offenseval_dravidian,False,false_negative,1,0.078021,0.75,Ayioo ponna azhagulast la paaah thalaivaaa
+ta,offenseval_dravidian,False,false_negative,1,0.08367,0.75,சாதி வெறியர்களுக்கு சாட்டையடி கொடுக்க வருகிறது 'நாடோடிகள்-2
+ta,offenseval_dravidian,False,false_negative,1,0.490325,0.75,Hahaha sema comedy ah iruku.. Aji singing sng
+ta,offenseval_dravidian,False,false_negative,1,0.395514,0.75,Ellam ok.. but oru ponne aranjade triler le tavirtirukalam.
+ta,offenseval_dravidian,False,false_negative,1,0.648857,0.75,Superb indha Mari mayiru padatha eduthu jathi veriya thoondi vidunga da arumai arumai arumaiyo arumai🤬
+ta,offenseval_dravidian,False,false_negative,1,0.269874,0.75,Thambi viswasam varuthu wait pannu overa adatha
+ta,offenseval_dravidian,False,false_negative,1,0.748534,0.75,Aday telugu paiyangala unga bahubali record ah thookitu odunga 2.o comming.......
+ta,offenseval_dravidian,False,false_negative,1,0.239855,0.75,4 million... ethir le even vanthaalum eri mithichit poyitte iruppen
+ta,offenseval_dravidian,False,false_negative,1,0.574502,0.75,"483,339 views ??????? update is slow"
+ta,offenseval_dravidian,False,false_negative,1,0.103121,0.75,"செம்ம...🤝 பல மிரட்டல்கள் வரலாம், காட்சியை யாருக்காகவும் நீக்கி விடாதீர்கள்... படத்தை தமிழர்கள் வெற்றிபெற வைப்பார்கள்."
+ta,offenseval_dravidian,False,false_negative,1,0.564276,0.75,hama athe nallu fight nallu song social actor apdi solikitu oru dialogue Illa oru scene ithathan oru 20 varusama pakren konjama character a mathi nadika matraru 60 padam vanthachu innum antha thirumalai padam mathiri than irruku ineme periya hero padamla waste ine talented directors ku chance kuduka
+ta,offenseval_dravidian,False,false_negative,1,0.646348,0.75,Ulagathulaye Romba Kevalamana Fans Na Athu Intha Vj Fans Than...Ithulam Yevlo Periya Asingam Theriyuma
+ta,offenseval_dravidian,False,false_negative,1,0.383274,0.75,Mass one congrats for rocking on diwali but innum namma aattam irukku #bigil
+ta,offenseval_dravidian,False,false_negative,1,0.697013,0.75,Ivan tholla vera thaangala da yeppa
+ta,offenseval_dravidian,False,false_negative,1,0.001198,0.75,Love you akshay kumar and rajnikant Sir
+ta,offenseval_dravidian,False,false_negative,1,0.696556,0.75,Blacksheep guys enna da panringa
+ta,offenseval_dravidian,False,false_negative,1,0.63361,0.75,Trailer Nala irukanu oru than comment pandranu paru....like panuga like panuganu...yarda nengalam...🤕🤕
+ta,offenseval_dravidian,False,false_negative,1,0.745357,0.75,Ivlo jadhi per solriga. .. apadi ena mayru eruku unga jadhila and en jadhilayum dhan .. But indha movie ku support panrathu thepu ila but ivlo jadhi name enga erundhu varthu... Atleast one movie dhan idhu .. makkal muttal dhan inum
+ta,offenseval_dravidian,False,false_positive,0,0.909014,0.75,ஓடாத மொக்க படத்துக்கு எதுக்குடா இத்தனை பில்டப்?
+ta,offenseval_dravidian,False,false_positive,0,0.919186,0.75,அடேய் காமெடி பசங்களா என்னடா படம் எடுத்து வச்சிருக்கீங்க....
+ta,offenseval_dravidian,False,false_positive,0,0.778405,0.75,Bgm kaga mattum repeated mode ah paakuravangala yar yar sollunga...
+ta,offenseval_dravidian,False,false_positive,0,0.989974,0.75,Teaser aa vida trailer konjam mokka dha
+ta,offenseval_dravidian,False,false_positive,0,0.909924,0.75,இத எல்லாம் சிங்கம் பண்ணிடாரு பா
+ta,offenseval_dravidian,False,false_positive,0,0.973008,0.75,Dai anil kunjugala dislike panrathu sari next mersal varanuma? illa venama?
+ta,offenseval_dravidian,False,false_positive,0,0.768289,0.75,POWER PACK ACTING AND DIALOGUE DELIVERY AND VERA LEVEL LOOK THALA....KOLA WAITING FOR NERKONDA PARVAI...MASS BGM...
+kn,offenseval_dravidian,False,false_negative,1,0.114498,0.75,Remake movie ansthe
+kn,offenseval_dravidian,False,false_negative,1,0.421642,0.75,Super sir nNijavaglu namma desha tumba hinde ede .n Edakke namma deshed Rajkiya ne karna.
+kn,offenseval_dravidian,False,false_negative,1,0.00333,0.75,Super song Jai DBoss
+kn,offenseval_dravidian,True,false_negative,1,0.215878,0.75,ನನ್ shata fil ಮಾಡದೆ bro
+kn,offenseval_dravidian,False,false_negative,1,0.548397,0.75,Kavravru ketavarala viraru
+kn,offenseval_dravidian,False,false_negative,1,0.236272,0.75,Rashmika urakondu sayabeku atara belibeku bro nivu
+kn,offenseval_dravidian,False,false_negative,1,0.166839,0.75,Innu iste views agidda!! Song yak hit agilla
+kn,offenseval_dravidian,False,false_negative,1,0.507365,0.75,Mast maga channel nalli baro anchor tharaane nimm voice idiyalla
+kn,offenseval_dravidian,False,false_negative,1,0.018443,0.75,It's amazing movie. I think promotion sari agilla anta anista ide
+kn,offenseval_dravidian,False,false_negative,1,0.011597,0.75,Super bro e nayiigulu erodrindane nam desha uddar agilla once again super bro
+kn,offenseval_dravidian,False,false_negative,1,0.722256,0.75,Onde ond cmnt ketudag idre torso childe🤣🤣nNamdu olle respected family nimdeno gotila...modlu tilkond helu bayig bandang helak nangu barutte...nan hesru katkond ningen agbeku
+kn,offenseval_dravidian,False,false_negative,1,0.11097,0.75,Anna sumne video madedhya nodu
+kn,offenseval_dravidian,False,false_negative,1,0.030682,0.75,One more lucia movie
+kn,offenseval_dravidian,False,false_negative,1,0.040685,0.75,ಕನ್ನಡ ಚಿತ್ರರಂಗದ ಡಿಫರೆಂಟ್ ಹುಲಿ
+kn,offenseval_dravidian,False,false_negative,1,0.12575,0.75,Yappa huchhu hidustide.....asn.....awesom
+kn,offenseval_dravidian,False,false_negative,1,0.43886,0.75,ಕಥೆಯಲ್ಲಿ ದಮ್ ಇಲ್ಲ
+kn,offenseval_dravidian,False,false_negative,1,0.706342,0.75,Sulemakale tic tok uninstall madi
+kn,offenseval_dravidian,False,false_negative,1,0.522311,0.75,ಇಬ್ಬರು ಕಳ್ಳರೇ
+kn,offenseval_dravidian,False,false_negative,1,0.128149,0.75,Sumne irru guru yake kiriku
+kn,offenseval_dravidian,False,false_negative,1,0.002655,0.75,3.38 Detector DivakarnJai #ASN
+kn,offenseval_dravidian,False,false_negative,1,0.270534,0.75,ಮೊಬೈಲಲ್ಲಿ ಅಷ್ಟೊಂದ್ ಒಳ್ಳೇ ಕ್ಲಾರಿಟಿಲಿ ಬಿಟ್ಟಿದ್ದಾರೆ. ಎಲ್ರೂ ಡೌನ್‌ಲೋಡ್ ಮಾಡ್ಕೊಂಡ್ ನೋಡ್ತಿದಾರೆ. ಥಿಯೇಟರಿಗೆ ಜನ ಬರದೇ ಇರಲು ಕಾರಣ ಮೊಬೈಲಲ್ಲಿ ಲೀಕ್ ಆಗಿರೋದು.
+kn,offenseval_dravidian,False,false_negative,1,0.016687,0.75,ODEYA movie ginta ee movie super annoru like madi...
+kn,offenseval_dravidian,False,false_negative,1,0.184162,0.75,Modalu prana mukya amele cinema... Plz don't lose hope DIYA chitratanda.... Wait for time
+kn,offenseval_dravidian,False,false_negative,1,0.581769,0.75,Tik tok uninstall madde irovrna china ge odsbeku bro
+kn,offenseval_dravidian,False,false_negative,1,0.681243,0.75,hadu tubna hucu hedseda
+kn,offenseval_dravidian,False,false_negative,1,0.240997,0.75,Maadhari manushya
+kn,offenseval_dravidian,False,false_positive,0,0.95508,0.75,Jana gali modlu Mitron Indian app bandide adanna use madbeku chaina app na modlu delete mad beku.
+kn,offenseval_dravidian,False,false_positive,0,0.820623,0.75,Ravichandran vishnuwardha raajkumar Shankar nag elruna onde sari nodidangaythu..
+kn,offenseval_dravidian,True,false_positive,0,0.929387,0.75,@user h Ahamad Bava ಅಣ್ಣ ಒಂದೆರಡು ಪದ ಬಿಟ್ಟು ಇನ್ನೂ ಉಳಿದ ಪದ ಅಚ್ಚ ಕನ್ನಡದಲ್ಲಿ ಇದೆ ಅಲ್ವಾ?
+kn,offenseval_dravidian,False,false_positive,0,0.755324,0.75,Bro hagandr kgf asn 5 language alli bidugade agute avaga bere industri avaru hage andre yenagutte
+kn,offenseval_dravidian,False,false_positive,0,0.906171,0.75,@user Shetty naan avagle helidini.... neen yen baidru
+kn,offenseval_dravidian,False,false_positive,0,0.875103,0.75,Godiyaga ata aadtida
+kn,offenseval_dravidian,False,false_positive,0,0.902122,0.75,ರಶ್ಮಿಕಾ ಮದನ ಡಗಾರ್
+hin,textdetox_multilingual,False,false_negative,1,0.52358,0.75,"Elan pe elan, elan pe elan, judge SAHAB. Bus paise nahi miltey"
+hin,textdetox_multilingual,False,false_negative,1,0.417382,0.75,hame to lag raha hai digvijay ke hi partiy se tha aur dog hi director tha...
+hin,textdetox_multilingual,False,false_negative,1,0.348881,0.75,naresh ko malum he ab bolane ke liye jyada din shesh nahe bache he
+hin,textdetox_multilingual,False,false_negative,1,0.097838,0.75,aise v ap to Bjp ko vote dene walo me se nehi lagte he.
+hin,textdetox_multilingual,False,false_negative,1,0.010382,0.75,Sir ab dekha nahi jatA. Main majaak nahi kar raha sir. Main ek achchha planner hoon. But mere pass koi proper channel nahi hai govt ko approach karne ke liye. Plz meri baat govt tak pahuncha dijiye. Main inka kaam bahut easy kar doonga.
+hin,textdetox_multilingual,False,false_negative,1,0.736158,0.75,Alwida mere Bhai hame Apsos he ke jin kayaro Ne Bahot hi Buzdili Kairi Se Tumhe Sahid kiya he...ham oska Badla nahi Lee Sake Magar insha Allah Jis din moka Mila INSHA Allah tumhari Sahadat ko zaya nahi Jane Dege...tumhari Sahadat ka Badla on Bhen ke take Se zaror Lege
+hin,textdetox_multilingual,False,false_negative,1,0.323315,0.75,NA JANEY KYU MUJHE YE BHI EK PUBLICITY STUNT LAGTA..
+hin,textdetox_multilingual,False,false_negative,1,0.497546,0.75,EC mai dam h to iske khilaf F.I.R. darj karaye
+hin,textdetox_multilingual,False,false_negative,1,0.654542,0.75,Jityan Sharma sabse pahle tameez se baat karna sekho or ak baat btao ki tum videsi aarya log kahan se aaye ho or agar nhi pta ho to history pad lo
+hin,textdetox_multilingual,False,false_negative,1,0.031347,0.75,dekhte kyo ho bhai ji
+hin,textdetox_multilingual,False,false_negative,1,0.038767,0.75,hahaha yeh lundian hain kch bhi sochty rehty hain . . inko yeh nahi pta k us time indian army nahi thi balky british indian army thi . . . .
+hin,textdetox_multilingual,False,false_negative,1,0.014995,0.75,ab na ane ki yeh
+hin,textdetox_multilingual,False,false_negative,1,0.148969,0.75,hahahah jal gyi gaao mutr peenay waaly ki . .
+hin,textdetox_multilingual,False,false_negative,1,0.061901,0.75,bhai Samaz me nahi ata ki Khans se compair kyu karta hi
+hin,textdetox_multilingual,False,false_negative,1,0.664293,0.75,ab unke bhagwan hi juthe wade wala hoga
+hin,textdetox_multilingual,False,false_negative,1,0.685521,0.75,Ab Teri maut Nahi sahi hai wakt ka intejar karo kaliya
+hin,textdetox_multilingual,False,false_negative,1,0.062506,0.75,इसे पहचानने में बहुतों ने भूल की।
+hin,textdetox_multilingual,True,false_negative,1,0.033397,0.75,ईस से तो लगता है कि EVM की सेटिंग पूरी हो गई...☺☺☺
+hin,textdetox_multilingual,False,false_negative,1,0.483772,0.75,ky br br br br br nr br .lga rka h.
+hin,textdetox_multilingual,True,false_negative,1,0.101525,0.75,"breaking news.....राष्ट्रीय दामाद वाड्रा , भाजपा के गुज़रे अध्यक्ष गडकरी ,बैसाखी चोर खुर्शीद, और अम्बानी के बाद अब बारी आई है कपिल सिब्बल की ! आज दोपहर 2 बजे अरविन्द केजरीवाल और प्रशांत भूषण गैर कानूनी मंत्री सिब्बल की पोलखोल करेंगे ! पोलखोल की अगली कड़ी में ये देखना दिलचस्प होगा कि सिब्बल के कौन से"
+hin,textdetox_multilingual,False,false_negative,1,0.387551,0.75,deshi anda khilao tab to kuch fayda he
+hin,textdetox_multilingual,False,false_negative,1,0.040898,0.75,pehle kaun sa milta tha.
+hin,textdetox_multilingual,False,false_positive,0,0.845263,0.75,Unko jamino Ko kabja karke amiro Ko de deto ho or garibi ki baat karte hai
+hin,textdetox_multilingual,False,false_positive,0,0.800718,0.75,Nindh aata hai dimak mai.
+hin,textdetox_multilingual,False,false_positive,0,0.964826,0.75,Hamare PM hai hi yaise Unki jitni bhi tarif kro kam hai Hume garve ki hume yaise PM mile hai Sallute hai unhe
+hin,textdetox_multilingual,False,false_positive,0,0.952498,0.75,बहुत ही अच्छा मैं समझता हूं कि अगर ये बातें लोग समझ जाएँ तो लोग सिर्फ आदमी रहेगा न हिंदु न मुस्लिम और न अन्य सिर्फ हिंदुस्तानी
+hin,textdetox_multilingual,False,false_positive,0,0.978507,0.75,naksaliyo ko or jo jnu me nare laga rahe hai unhe bhi goliyo se bhoon do ..inke itne tukade karne sale pehchanne me bhi nahi aaye
+hin,textdetox_multilingual,False,false_positive,0,0.954579,0.75,Congress ne itna keechad kr diya tha desh me ab Kamal to khilna hi tha
+hin,textdetox_multilingual,False,false_positive,0,0.763991,0.75,agra h sabse bara pagal khana
+hin,textdetox_multilingual,False,false_positive,0,0.821651,0.75,Are bhsi wah janna ki kyun kah apni ghar may rozi nahi hy ..yaha kaam nahi hy kah yaha izzat ki roti multi ...wahan nahi
+hin,textdetox_multilingual,False,false_positive,0,0.957491,0.75,Chor chor mosere bhai hai congress or bjp jisne bhi kaha sahi kaha yahi dono ko do ldne ko
+hin,textdetox_multilingual,False,false_positive,0,0.882458,0.75,Ye sab show ka paisa bike kharidne ke time pe vasul karega bajaj
+hin,textdetox_multilingual,False,false_positive,0,0.765873,0.75,paadaga indea tabeto Badaga indea
+hin,textdetox_multilingual,False,false_positive,0,0.904578,0.75,"Punah karnataka ke doctors ke liye shubh samachar! Kyunki kejriwal sahab phir se thanda panee pee pee ke dilli ki janta ,modi jee avam evm ko kosh kosh kar apna gala baithakar dilli ke tax payron ki paisa ko thikane lagane hetu jaldi hi padharne wale hain? Jai ho aap ki &kejriwal ki.............."
+hin,textdetox_multilingual,False,false_positive,0,0.937418,0.75,Ha ha wait karo janiba Bhai Munda kahar kharap heichhi wait karo 5-7 years
+hin,textdetox_multilingual,False,false_positive,0,0.914336,0.75,Shankh bajte hain mandiron m bajen Masjidon ki azaan ko mat roko (MAJID deobandi)
+hin,textdetox_multilingual,False,false_positive,0,0.974023,0.75,"Aaj congressi bhi bol rahein hai, wah wah JNU ke naksali ko toh puchkarte ho"
+hin,textdetox_multilingual,False,false_positive,0,0.822136,0.75,Jo pakde unke khilaf suboot ni they khud motivate hue ye police ne kaha .isme kiya naya hai sbko pata hai sirf tb aur whatsapp k base pe ap kisi ko atanki ni ghoshit kr skte.ispe bayanbazi na ho kch galat hai to jaanch ho.jo bhatke hai unko raste pe lao
+hin,textdetox_multilingual,False,false_positive,0,0.931833,0.75,Ham dada hai or dada rahege
+hin,textdetox_multilingual,False,false_positive,0,0.895788,0.75,not mat badlna.rahul k pm hote hi fir chalu hogb.umeed pe dunia kayam hai.hahaha
+hin,textdetox_multilingual,False,false_positive,0,0.932971,0.75,modi ji ko sahyog karo deshit main.
+hin,textdetox_multilingual,False,false_positive,0,0.969383,0.75,"शिकायत ""मौत"" से नहीं ... ""अपनों"" से थी मुझे....!!! जरा सी आँख बंद क्या हुई .... वो कब्र खोदने लगे...!!!"
+hin,textdetox_multilingual,False,false_positive,0,0.935324,0.75,Sahi baat. Har chaurahe pr cow ki haalat sabko ni dikhti.
+ur-roman,roman_urdu_hatespeech,False,false_negative,1,0.67809,0.75,bhai abb tere gharwalo ne fake launda paida kardiye tere jaisa to sabko fake hi samjhega tu..!!! koi baat nai samaj k lenge hum👍
+ur-roman,roman_urdu_hatespeech,False,false_negative,1,0.644826,0.75,lun shehr hay magar itna nahi ke papa john ki naqal kar le haha
+ur-roman,roman_urdu_hatespeech,False,false_negative,1,0.237914,0.75,bhai is badhwe ka video mat dalo
+ur-roman,roman_urdu_hatespeech,False,false_negative,1,0.34956,0.75,yes. keep the qadiani as gernail please. he has the perfect partnership with the yahoodi wazir.
+ur-roman,roman_urdu_hatespeech,False,false_negative,1,0.331304,0.75,"""mc"" hn sary bas khan per bhokny ky paisy mil rhy sab ko"
+ur-roman,roman_urdu_hatespeech,False,false_negative,1,0.021251,0.75,tre to umeed hi kisi chagal jai cheez di honi hai... jesa naa wese hi kartoot hone ne 😊😊😊
+ur-roman,roman_urdu_hatespeech,False,false_negative,1,0.00562,0.75,haha lgta h aap k peehy zyada thrki h haha
+ur-roman,roman_urdu_hatespeech,False,false_negative,1,0.291734,0.75,bsharam aurat
+ur-roman,roman_urdu_hatespeech,False,false_negative,1,0.545642,0.75,this is bad... no weekend for charsi niazi and his boss gafoora
+ur-roman,roman_urdu_hatespeech,False,false_negative,1,0.066946,0.75,jhut islam mein to haram hae. aur muslman jhut nai bolta. any how ik mazhab mein halal hae taqia k nam sy. jhutun py allah ki laanat ho. aameen
+ur-roman,roman_urdu_hatespeech,False,false_negative,1,0.665092,0.75,ap ko commission mil gaya bhonkny ka...
+ur-roman,roman_urdu_hatespeech,False,false_positive,0,0.800993,0.75,that's why people vote for bjp. kisike baap dada ki party nahin
+ur-roman,roman_urdu_hatespeech,False,false_positive,0,0.951079,0.75,toh allah kyu kehta hai jo islam ko nahi maanta woh kaafir hai..usse maar/bhagaa do?
+ur-roman,roman_urdu_hatespeech,False,false_positive,0,0.815772,0.75,rt : teen talaq halala aur polygamy kya sahi kya galat?
+ur-roman,roman_urdu_hatespeech,False,false_positive,0,0.754516,0.75,jitnay b paisay maang rhy hain govt ko chahiey inko dy. bht zulam hoa hy in k sath. camps may zindgi guzari hain inho ne
+ur-roman,roman_urdu_hatespeech,False,false_positive,0,0.914049,0.75,puchhne ke liye guts nhi
+ur-roman,roman_urdu_hatespeech,False,false_positive,0,0.782467,0.75,15 15 fake id chlane wala aise hi sab pe copy paste krta hai.🤣 yeh b nhi dekhta k ldki ki id se ldkion vale comment kiye jate hai..🤣
+ur-roman,roman_urdu_hatespeech,False,false_positive,0,0.987399,0.75,aur yaha boatbesan people charsi karahi ka restaurant hai
+ur-roman,roman_urdu_hatespeech,False,false_positive,0,0.80874,0.75,paisa unho na penkna ha ka pcb na 😂
+ur-roman,roman_urdu_hatespeech,False,false_positive,0,0.991457,0.75,this is yahoodi terror we have condemned this cowardly attack on pelistine sooner or later israel will be destroyed if they continue doing like this pani me reh kar magar se bair bahot mehnga padega #stopisraeliterror
+ur-roman,roman_urdu_hatespeech,False,false_positive,0,0.789197,0.75,"her drama, her movie, her script mein mard ko negative dikhaya gya,bewafa and all that shit mgr kbi ksi ne uff ni ki. sirf ik dfa aurat ko aisay dikhaya, halankay dono genders mein ye cheez equal ha, mgr tb se khawateen mein ghusa paya ja rha ha..🤔"
+ur-roman,roman_urdu_hatespeech,False,false_positive,0,0.983423,0.75,you fired your economic advisor for being an ahmedi you colossal hypocrite.
+ur-roman,roman_urdu_hatespeech,False,false_positive,0,0.909246,0.75,biwi se poch liya hai tum apna mind bana lo
+ur-roman,roman_urdu_hatespeech,False,false_positive,0,0.996782,0.75,dua kry kpk me bi chutiyya ho jaye dobara sy
+ur-roman,roman_urdu_hatespeech,False,false_positive,0,0.941162,0.75,keep it up.. klasra sb... i am a pti supporter.. but i like the way you criticise govt bad policies... khan b ki ankhon per jo bad #tareen sugar mafia ne #subacha wali pati phnai hoi ha please wo utaren...
