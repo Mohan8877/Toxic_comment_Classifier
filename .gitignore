@@ -38,6 +38,14 @@ tests/__pycache__/
 *.tar.gz
 exp_v1_tuned.tar.gz
 *.log
+*.ckpt
+*.pt
+*.safetensors
+*.bin
+wandb/
+mlruns/
+reports/v3/*.html
+reports/v3/*.png
 R220325/
 
 # OS

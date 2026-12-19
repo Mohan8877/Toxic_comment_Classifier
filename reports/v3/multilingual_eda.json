@@ -1,0 +1,406 @@
+{
+  "reconciliation": {
+    "raw_total_manifest": 387045,
+    "by_source": {
+      "jigsaw_toxic_comment": {
+        "raw_rows": 159571,
+        "excluded_non_target_lang": 0,
+        "excluded_duplicate_config": 0,
+        "excluded_empty": 0
+      },
+      "textdetox_multilingual": {
+        "raw_rows": 71374,
+        "excluded_non_target_lang": 0,
+        "excluded_duplicate_config": 0,
+        "excluded_empty": 0
+      },
+      "offenseval_dravidian": {
+        "raw_rows": 64530,
+        "excluded_non_target_lang": 4789,
+        "excluded_duplicate_config": 0,
+        "excluded_empty": 0
+      },
+      "telugu_hatespeech": {
+        "raw_rows": 35142,
+        "excluded_non_target_lang": 0,
+        "excluded_duplicate_config": 0,
+        "excluded_empty": 0
+      },
+      "bengali_hatespeech": {
+        "raw_rows": 30000,
+        "excluded_non_target_lang": 0,
+        "excluded_duplicate_config": 0,
+        "excluded_empty": 0
+      },
+      "roman_urdu_hatespeech": {
+        "raw_rows": 26428,
+        "excluded_non_target_lang": 0,
+        "excluded_duplicate_config": 16418,
+        "excluded_empty": 0
+      }
+    },
+    "excluded_non_target_lang": 4789,
+    "excluded_duplicate_config": 16418,
+    "excluded_empty": 0,
+    "excluded_conflicting_labels": 475,
+    "excluded_exact_duplicates": 6713,
+    "excluded_cross_split_near_dups": 613,
+    "final_cleaned_total": 358037,
+    "balance_check_ok": true
+  },
+  "splits": {
+    "train": 286328,
+    "validation": 36740,
+    "test": 34969
+  },
+  "leakage_verified_zero_overlap": true,
+  "scripts": {
+    "Latin": 237523,
+    "Telugu": 34766,
+    "Bengali": 29703,
+    "Cyrillic": 14966,
+    "Tamil": 7081,
+    "Other": 6966,
+    "Devanagari": 6260,
+    "CJK": 5277,
+    "Arabic": 4991,
+    "Japanese": 4495,
+    "Malayalam": 4392,
+    "Kannada": 1602,
+    "NonAlphabetic": 15
+  },
+  "code_mixed_total": 10871,
+  "char_length_percentiles": {
+    "p50": 93,
+    "p90": 480,
+    "p95": 815,
+    "p99": 2123
+  },
+  "datasets": [
+    {
+      "source_dataset": "bengali_hatespeech",
+      "rows": 29801,
+      "languages": 1,
+      "toxic_known": 29801,
+      "toxic_positive": 9934
+    },
+    {
+      "source_dataset": "jigsaw_toxic_comment",
+      "rows": 159030,
+      "languages": 1,
+      "toxic_known": 159030,
+      "toxic_positive": 15209
+    },
+    {
+      "source_dataset": "offenseval_dravidian",
+      "rows": 54306,
+      "languages": 3,
+      "toxic_known": 54306,
+      "toxic_positive": 10982
+    },
+    {
+      "source_dataset": "roman_urdu_hatespeech",
+      "rows": 9983,
+      "languages": 1,
+      "toxic_known": 9983,
+      "toxic_positive": 3717
+    },
+    {
+      "source_dataset": "telugu_hatespeech",
+      "rows": 34767,
+      "languages": 1,
+      "toxic_known": 34767,
+      "toxic_positive": 367
+    },
+    {
+      "source_dataset": "textdetox_multilingual",
+      "rows": 70150,
+      "languages": 15,
+      "toxic_known": 70150,
+      "toxic_positive": 34679
+    }
+  ],
+  "languages": [
+    {
+      "language": "am",
+      "total": 4999,
+      "train": 3999,
+      "validation": 500,
+      "test": 500,
+      "toxic_positive": 2500,
+      "toxic_negative": 2499,
+      "toxic_known": 4999,
+      "code_mixed": 753
+    },
+    {
+      "language": "ar",
+      "total": 4991,
+      "train": 3993,
+      "validation": 499,
+      "test": 499,
+      "toxic_positive": 2498,
+      "toxic_negative": 2493,
+      "toxic_known": 4991,
+      "code_mixed": 426
+    },
+    {
+      "language": "bn",
+      "total": 29801,
+      "train": 23828,
+      "validation": 2985,
+      "test": 2988,
+      "toxic_positive": 9934,
+      "toxic_negative": 19867,
+      "toxic_known": 29801,
+      "code_mixed": 524
+    },
+    {
+      "language": "de",
+      "total": 4574,
+      "train": 3657,
+      "validation": 459,
+      "test": 458,
+      "toxic_positive": 2078,
+      "toxic_negative": 2496,
+      "toxic_known": 4574,
+      "code_mixed": 2
+    },
+    {
+      "language": "en",
+      "total": 163929,
+      "train": 131075,
+      "validation": 16417,
+      "test": 16437,
+      "toxic_positive": 17609,
+      "toxic_negative": 146320,
+      "toxic_known": 163929,
+      "code_mixed": 847
+    },
+    {
+      "language": "es",
+      "total": 5000,
+      "train": 3999,
+      "validation": 500,
+      "test": 501,
+      "toxic_positive": 2500,
+      "toxic_negative": 2500,
+      "toxic_known": 5000,
+      "code_mixed": 2
+    },
+    {
+      "language": "fr",
+      "total": 4760,
+      "train": 3807,
+      "validation": 476,
+      "test": 477,
+      "toxic_positive": 2363,
+      "toxic_negative": 2397,
+      "toxic_known": 4760,
+      "code_mixed": 6
+    },
+    {
+      "language": "he",
+      "total": 1972,
+      "train": 1580,
+      "validation": 196,
+      "test": 196,
+      "toxic_positive": 795,
+      "toxic_negative": 1177,
+      "toxic_known": 1972,
+      "code_mixed": 105
+    },
+    {
+      "language": "hi",
+      "total": 4963,
+      "train": 3972,
+      "validation": 496,
+      "test": 495,
+      "toxic_positive": 2476,
+      "toxic_negative": 2487,
+      "toxic_known": 4963,
+      "code_mixed": 2149
+    },
+    {
+      "language": "hin",
+      "total": 4231,
+      "train": 3384,
+      "validation": 423,
+      "test": 424,
+      "toxic_positive": 2168,
+      "toxic_negative": 2063,
+      "toxic_known": 4231,
+      "code_mixed": 479
+    },
+    {
+      "language": "it",
+      "total": 4975,
+      "train": 3981,
+      "validation": 498,
+      "test": 496,
+      "toxic_positive": 2498,
+      "toxic_negative": 2477,
+      "toxic_known": 4975,
+      "code_mixed": 4
+    },
+    {
+      "language": "ja",
+      "total": 4816,
+      "train": 3852,
+      "validation": 482,
+      "test": 482,
+      "toxic_positive": 2408,
+      "toxic_negative": 2408,
+      "toxic_known": 4816,
+      "code_mixed": 365
+    },
+    {
+      "language": "kn",
+      "total": 5036,
+      "train": 4468,
+      "validation": 568,
+      "test": 0,
+      "toxic_positive": 1295,
+      "toxic_negative": 3741,
+      "toxic_known": 5036,
+      "code_mixed": 696
+    },
+    {
+      "language": "ml",
+      "total": 11729,
+      "train": 9966,
+      "validation": 1763,
+      "test": 0,
+      "toxic_positive": 457,
+      "toxic_negative": 11272,
+      "toxic_known": 11729,
+      "code_mixed": 1965
+    },
+    {
+      "language": "ru",
+      "total": 4978,
+      "train": 3982,
+      "validation": 498,
+      "test": 498,
+      "toxic_positive": 2500,
+      "toxic_negative": 2478,
+      "toxic_known": 4978,
+      "code_mixed": 67
+    },
+    {
+      "language": "ta",
+      "total": 37541,
+      "train": 33338,
+      "validation": 4203,
+      "test": 0,
+      "toxic_positive": 9230,
+      "toxic_negative": 28311,
+      "toxic_known": 37541,
+      "code_mixed": 1628
+    },
+    {
+      "language": "te",
+      "total": 34767,
+      "train": 24271,
+      "validation": 3476,
+      "test": 7020,
+      "toxic_positive": 367,
+      "toxic_negative": 34400,
+      "toxic_known": 34767,
+      "code_mixed": 482
+    },
+    {
+      "language": "tt",
+      "total": 4998,
+      "train": 3996,
+      "validation": 502,
+      "test": 500,
+      "toxic_positive": 2498,
+      "toxic_negative": 2500,
+      "toxic_known": 4998,
+      "code_mixed": 61
+    },
+    {
+      "language": "uk",
+      "total": 4997,
+      "train": 3997,
+      "validation": 500,
+      "test": 500,
+      "toxic_positive": 2497,
+      "toxic_negative": 2500,
+      "toxic_known": 4997,
+      "code_mixed": 174
+    },
+    {
+      "language": "ur-roman",
+      "total": 9983,
+      "train": 7187,
+      "validation": 799,
+      "test": 1997,
+      "toxic_positive": 3717,
+      "toxic_negative": 6266,
+      "toxic_known": 9983,
+      "code_mixed": 4
+    },
+    {
+      "language": "zh",
+      "total": 4997,
+      "train": 3996,
+      "validation": 500,
+      "test": 501,
+      "toxic_positive": 2500,
+      "toxic_negative": 2497,
+      "toxic_known": 4997,
+      "code_mixed": 132
+    }
+  ],
+  "labels": [
+    {
+      "label": "toxic",
+      "known_count": 358037,
+      "unknown_count": 0,
+      "positive_count": 74888,
+      "negative_count": 283149,
+      "imbalance_neg_per_pos": 3.78
+    },
+    {
+      "label": "severe_toxic",
+      "known_count": 159030,
+      "unknown_count": 199007,
+      "positive_count": 1586,
+      "negative_count": 157444,
+      "imbalance_neg_per_pos": 99.27
+    },
+    {
+      "label": "obscene",
+      "known_count": 159030,
+      "unknown_count": 199007,
+      "positive_count": 8407,
+      "negative_count": 150623,
+      "imbalance_neg_per_pos": 17.92
+    },
+    {
+      "label": "threat",
+      "known_count": 159030,
+      "unknown_count": 199007,
+      "positive_count": 468,
+      "negative_count": 158562,
+      "imbalance_neg_per_pos": 338.81
+    },
+    {
+      "label": "insult",
+      "known_count": 166365,
+      "unknown_count": 191672,
+      "positive_count": 15170,
+      "negative_count": 151195,
+      "imbalance_neg_per_pos": 9.97
+    },
+    {
+      "label": "identity_hate",
+      "known_count": 162344,
+      "unknown_count": 195693,
+      "positive_count": 4708,
+      "negative_count": 157636,
+      "imbalance_neg_per_pos": 33.48
+    }
+  ]
+}

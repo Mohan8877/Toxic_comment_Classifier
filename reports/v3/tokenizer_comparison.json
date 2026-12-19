@@ -1,0 +1,60 @@
+{
+  "sample_size": 2100,
+  "languages_sampled": [
+    "ar",
+    "bn",
+    "en",
+    "es",
+    "fr",
+    "hi",
+    "hin",
+    "ja",
+    "kn",
+    "ml",
+    "ta",
+    "te",
+    "ur-roman",
+    "zh"
+  ],
+  "models": {
+    "FacebookAI/xlm-roberta-base": {
+      "license": "MIT",
+      "avg_tokens_per_comment": 35.95,
+      "avg_tokens_per_word": 1.89,
+      "unknown_token_rate_pct": 0.0252,
+      "p50_tokens": 25,
+      "p95_tokens": 92,
+      "p99_tokens": 206,
+      "truncation_at_128_pct": 2.43,
+      "truncation_at_256_pct": 0.71,
+      "indic_avg_tokens_per_word": 2.08,
+      "romanized_avg_tokens": 31.17
+    },
+    "google/muril-base-cased": {
+      "license": "Apache-2.0",
+      "avg_tokens_per_comment": 37.07,
+      "avg_tokens_per_word": 1.95,
+      "unknown_token_rate_pct": 8.2617,
+      "p50_tokens": 25,
+      "p95_tokens": 98,
+      "p99_tokens": 216,
+      "truncation_at_128_pct": 2.86,
+      "truncation_at_256_pct": 0.71,
+      "indic_avg_tokens_per_word": 1.88,
+      "romanized_avg_tokens": 29.97
+    },
+    "distilbert/distilbert-base-multilingual-cased": {
+      "license": "Apache-2.0",
+      "avg_tokens_per_comment": 43.03,
+      "avg_tokens_per_word": 2.26,
+      "unknown_token_rate_pct": 0.3453,
+      "p50_tokens": 31,
+      "p95_tokens": 112,
+      "p99_tokens": 222,
+      "truncation_at_128_pct": 3.38,
+      "truncation_at_256_pct": 0.76,
+      "indic_avg_tokens_per_word": 2.86,
+      "romanized_avg_tokens": 36.64
+    }
+  }
+}

@@ -1,0 +1,114 @@
+{
+  "system_specs": {
+    "cpu_arch": "x86_64",
+    "processor": "x86_64",
+    "cpu_cores": 4,
+    "torch_num_threads": 4,
+    "total_ram_gb": 7.43,
+    "available_ram_gb_at_start": 3.68,
+    "torch_version": "2.6.0+cpu",
+    "transformers_version": "4.47.1",
+    "onnx_installed": false,
+    "onnxruntime_installed": true
+  },
+  "v3_xlmr": {
+    "cold_load_s": 5.559,
+    "single_comment": {
+      "n_probes": 20,
+      "p50_ms": 159.9,
+      "p95_ms": 183.79,
+      "p99_ms": 185.34,
+      "mean_ms": 161.05,
+      "mean_tokenization_ms": 0.46,
+      "mean_forward_ms": 160.59,
+      "comments_per_sec": 6.21
+    },
+    "batch_size_sweep": [
+      {
+        "batch_size": 1,
+        "samples": 32,
+        "elapsed_s": 7.781,
+        "comments_per_sec": 4.11,
+        "rss_mb": 1573.46
+      },
+      {
+        "batch_size": 4,
+        "samples": 32,
+        "elapsed_s": 8.382,
+        "comments_per_sec": 3.82,
+        "rss_mb": 1599.19
+      },
+      {
+        "batch_size": 8,
+        "samples": 32,
+        "elapsed_s": 10.349,
+        "comments_per_sec": 3.09,
+        "rss_mb": 1632.53
+      },
+      {
+        "batch_size": 16,
+        "samples": 32,
+        "elapsed_s": 12.295,
+        "comments_per_sec": 2.6,
+        "rss_mb": 1616.19
+      },
+      {
+        "batch_size": 32,
+        "samples": 32,
+        "elapsed_s": 16.164,
+        "comments_per_sec": 1.98,
+        "rss_mb": 1606.88
+      }
+    ],
+    "workload_sweep": [
+      {
+        "num_comments": 1,
+        "batch_size": 16,
+        "elapsed_s": 0.182,
+        "comments_per_sec": 5.5,
+        "rss_mb": 1606.88
+      },
+      {
+        "num_comments": 10,
+        "batch_size": 16,
+        "elapsed_s": 5.268,
+        "comments_per_sec": 1.9,
+        "rss_mb": 1659.73
+      },
+      {
+        "num_comments": 50,
+        "batch_size": 16,
+        "elapsed_s": 10.28,
+        "comments_per_sec": 4.86,
+        "rss_mb": 1667.24
+      },
+      {
+        "num_comments": 100,
+        "batch_size": 16,
+        "elapsed_s": 18.624,
+        "comments_per_sec": 5.37,
+        "rss_mb": 1695.69
+      },
+      {
+        "num_comments": 500,
+        "batch_size": 16,
+        "elapsed_s": 79.514,
+        "comments_per_sec": 6.29,
+        "rss_mb": 1754.45
+      },
+      {
+        "num_comments": 1000,
+        "batch_size": 16,
+        "elapsed_s": 152.493,
+        "comments_per_sec": 6.56,
+        "rss_mb": 1898.06
+      }
+    ]
+  },
+  "v2_distilbert": {
+    "cold_load_s": 0.13,
+    "single_comment_mean_ms": 103.64,
+    "single_comment_p95_ms": 201.57,
+    "comments_per_sec": 9.65
+  }
+}
