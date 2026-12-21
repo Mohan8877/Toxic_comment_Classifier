@@ -56,6 +56,13 @@ reports/v3/**/*dryrun/
 reports/v3/**/*.db
 reports/v3/**/local_inference_results.csv
 reports/v3/**/validation_error_analysis.csv
+reports/v3/exp_v3_baseline/optimization_comparison.json
+reports/v3/exp_v3_baseline/memory_profile.json
+reports/v3/exp_v3_baseline/model_integrity.json
+reports/v3/exp_v3_baseline/performance_benchmarks.json
+reports/v3/exp_v3_baseline/threshold_sensitivity.csv
+reports/v3/phase11_compose_verification.json
+reports/v3/phase12a_memory_benchmarks.json
 R220325/
 
 # OS

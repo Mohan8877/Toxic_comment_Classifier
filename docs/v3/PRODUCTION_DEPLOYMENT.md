@@ -12,7 +12,7 @@ CLASSiFY v3.0 separates English/YouTube moderation from native multilingual infe
 - **Frontend**: **256–512 MB RAM**.
 
 ## 3. Environment Variables (Sanitized)
-See [`.env.production.example`](file:///home/mohan-r220325/Desktop/TOXIC_DL/.env.production.example) for the complete template across all 3 services:
+See [`.env.production.example`](../../.env.production.example) for the complete template across all 3 services:
 - Use **separate** secrets for `API_KEY` (frontend -> backend) and `V3_MULTILINGUAL_SERVICE_API_KEY` / `MULTILINGUAL_SERVICE_API_KEY` (backend -> multilingual service).
 - Keep `V3_MULTILINGUAL_MODEL_ENABLED=false` in repository defaults; enable it explicitly in production backend environment variables (`V3_MULTILINGUAL_MODEL_ENABLED=true`, `V3_MULTILINGUAL_MODE=service`).
 - **Database Note**: Render/container local disks are ephemeral. Production deployments **must** use managed PostgreSQL (`DATABASE_URL=postgresql://...`) rather than SQLite, and take a `pg_dump` snapshot before upgrading.
