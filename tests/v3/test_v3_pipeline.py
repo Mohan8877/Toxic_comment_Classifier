@@ -352,3 +352,16 @@ def test_kaggle_notebook_structure_and_ast():
         if c["cell_type"] == "code":
             ast.parse("".join(c["source"]))
 
+
+def test_roman_urdu_nan_and_invalid_labels_remain_masked_unknown():
+    import pandas as pd
+    from scripts.v3.prepare_multilingual_corpus import map_roman_urdu_labels
+
+    s = pd.Series([0, 1, None, float("nan"), "", "invalid", 99])
+    tox, mask_tox, orig = map_roman_urdu_labels(s)
+    assert tox.tolist() == [1, 0, 0, 0, 0, 0, 0]
+    assert mask_tox.tolist() == [1, 1, 0, 0, 0, 0, 0]
+    assert orig[0].startswith("coarse_label=0")
+    assert orig[1].startswith("coarse_label=1")
+    assert all(o == "coarse_label=UNKNOWN" for o in orig[2:])
+

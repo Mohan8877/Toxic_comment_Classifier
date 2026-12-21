@@ -245,6 +245,27 @@ def load_bengali_hatespeech(recon: dict) -> pd.DataFrame:
     return df
 
 
+def map_roman_urdu_labels(series: pd.Series) -> tuple[np.ndarray, np.ndarray, list[str]]:
+    """Map Roman Urdu Coarse_Grained labels: 0->toxic=1, 1->toxic=0, NaN/invalid->masked unknown."""
+    numeric = pd.to_numeric(series, errors="coerce")
+    n = len(series)
+    tox = np.zeros(n, dtype=np.int8)
+    mask_tox = np.zeros(n, dtype=np.int8)
+    orig_labels: list[str] = []
+    for i, val in enumerate(numeric.tolist()):
+        if pd.isna(val) or val not in (0, 1, 0.0, 1.0):
+            orig_labels.append("coarse_label=UNKNOWN")
+        elif int(val) == 0:
+            tox[i] = 1
+            mask_tox[i] = 1
+            orig_labels.append("coarse_label=0 (Abusive/Offensive)")
+        else:
+            tox[i] = 0
+            mask_tox[i] = 1
+            orig_labels.append("coarse_label=1 (Normal)")
+    return tox, mask_tox, orig_labels
+
+
 def load_roman_urdu(recon: dict) -> pd.DataFrame:
     coarse_dir = RAW_V3 / "roman_urdu_hatespeech" / "Coarse_Grained"
     fine_dir = RAW_V3 / "roman_urdu_hatespeech" / "Fine_Grained"
@@ -264,18 +285,16 @@ def load_roman_urdu(recon: dict) -> pd.DataFrame:
         raw = pd.read_parquet(p)
         n = len(raw)
         raw_coarse += n
-        orig_vals = pd.to_numeric(raw["label"], errors="coerce").fillna(1).astype(np.int8).to_numpy()
-        # Verified ClassLabel: 0 = Abusive/Offensive (toxic=1), 1 = Normal (toxic=0)
-        tox = (orig_vals == 0).astype(np.int8)
+        tox, mask_tox, orig_labels = map_roman_urdu_labels(raw["label"])
         lbls = np.zeros((n, len(LABELS)), dtype=np.int8)
         masks = np.zeros((n, len(LABELS)), dtype=np.int8)
         lbls[:, 0] = tox
-        masks[:, 0] = 1
+        masks[:, 0] = mask_tox
         df, emp = _finalize_frame(
             raw["tweet"].astype(str).tolist(),
             ["ur-roman"] * n,
             "roman_urdu_hatespeech",
-            [f"coarse_label={int(v)} ({'Abusive/Offensive' if v == 0 else 'Normal'})" for v in orig_vals.tolist()],
+            orig_labels,
             lbls,
             masks,
             f"community-datasets/roman_urdu_hate_speech/Coarse_Grained/{p.name}",
@@ -292,8 +311,9 @@ def load_roman_urdu(recon: dict) -> pd.DataFrame:
     return pd.concat(parts, ignore_index=True) if parts else pd.DataFrame()
 
 
-def main() -> None:
-    PROC_V3.mkdir(parents=True, exist_ok=True)
+def main(output_dir: Path | None = None) -> None:
+    out_dir = output_dir or PROC_V3
+    out_dir.mkdir(parents=True, exist_ok=True)
     REPORTS_V3.mkdir(parents=True, exist_ok=True)
 
     recon: dict[str, dict] = {}
@@ -359,9 +379,9 @@ def main() -> None:
     assert tr_g.isdisjoint(te_g), "Leakage train/test"
     assert va_g.isdisjoint(te_g), "Leakage val/test"
 
-    train_df.to_parquet(PROC_V3 / "train.parquet", index=False)
-    val_df.to_parquet(PROC_V3 / "validation.parquet", index=False)
-    test_df.to_parquet(PROC_V3 / "test.parquet", index=False)
+    train_df.to_parquet(out_dir / "train.parquet", index=False)
+    val_df.to_parquet(out_dir / "validation.parquet", index=False)
+    test_df.to_parquet(out_dir / "test.parquet", index=False)
 
     all_clean = pd.concat(
         [train_df.assign(split="train"), val_df.assign(split="validation"), test_df.assign(split="test")],
@@ -450,7 +470,7 @@ def main() -> None:
         "labels": lbl_rows,
     }
     (REPORTS_V3 / "multilingual_eda.json").write_text(json.dumps(eda_json, indent=2), encoding="utf-8")
-    (PROC_V3 / "split_manifest.json").write_text(
+    (out_dir / "split_manifest.json").write_text(
         json.dumps(
             {
                 "train_parquet": "data/v3/processed/train.parquet",
@@ -482,4 +502,9 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    import argparse
+
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--output-dir", type=Path, default=None)
+    args = parser.parse_args()
+    main(output_dir=args.output_dir)

@@ -736,23 +736,30 @@ _REPORT_CACHE_LOCK = RLock()
 _MAX_CACHED_REPORTS = 50
 
 
-def store_video_report(report_data: dict[str, Any]) -> str:
+def store_video_report(report_data: dict[str, Any], *, session_id: str | None = None) -> str:
     """Persist a backend-validated video analysis payload and return its report_id."""
     report_id = str(uuid.uuid4())
+    entry = {"payload": report_data, "session_id": session_id}
     with _REPORT_CACHE_LOCK:
-        _REPORT_CACHE[report_id] = report_data
+        _REPORT_CACHE[report_id] = entry
         while len(_REPORT_CACHE) > _MAX_CACHED_REPORTS:
             _REPORT_CACHE.popitem(last=False)
     return report_id
 
 
-def get_video_report(report_id: str) -> dict[str, Any] | None:
-    """Retrieve a previously validated video analysis payload by report_id."""
+def get_video_report(report_id: str, *, session_id: str | None = None) -> dict[str, Any] | None:
+    """Retrieve a previously validated video analysis payload by report_id and session."""
     if not isinstance(report_id, str) or not report_id.strip():
         return None
     with _REPORT_CACHE_LOCK:
-        payload = _REPORT_CACHE.get(report_id.strip())
-        if payload is not None:
-            _REPORT_CACHE.move_to_end(report_id.strip())
-        return payload
+        entry = _REPORT_CACHE.get(report_id.strip())
+        if entry is None:
+            return None
+        owner_session = entry.get("session_id")
+        if owner_session is not None and owner_session != session_id:
+            return None
+        if owner_session is None and session_id is not None:
+            return None
+        _REPORT_CACHE.move_to_end(report_id.strip())
+        return entry.get("payload")
 

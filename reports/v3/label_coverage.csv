@@ -1,5 +1,5 @@
 label,known_count,unknown_count,positive_count,negative_count,imbalance_neg_per_pos
-toxic,358037,0,74888,283149,3.78
+toxic,356040,1997,74888,281152,3.75
 severe_toxic,159030,199007,1586,157444,99.27
 obscene,159030,199007,8407,150623,17.92
 threat,159030,199007,468,158562,338.81

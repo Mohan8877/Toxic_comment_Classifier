@@ -1,0 +1,92 @@
+services:
+  classify-multilingual:
+    image: classify-multilingual:v3.0.0-rc1
+    build:
+      context: .
+      dockerfile: Dockerfile.multilingual
+      platforms:
+        - linux/amd64
+    environment:
+      PORT: "8001"
+      V3_INFERENCE_RUNTIME: pytorch
+      V3_MODEL_PATH: /app/models/multilingual_experiments/v3/classify_v3_xlmr
+      V3_TOXICITY_POLICY: toxic_head
+      MULTILINGUAL_SERVICE_API_KEY: ${V3_MULTILINGUAL_SERVICE_API_KEY:-local-rc1-internal-svc-key}
+      MULTILINGUAL_SERVICE_MAX_BATCH_SIZE: "16"
+      V3_MAX_CONCURRENCY: "2"
+    ports:
+      - "18001:8001"
+    networks:
+      - classify_v3_net
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/health', timeout=5)"]
+      interval: 20s
+      timeout: 10s
+      start_period: 25s
+      retries: 5
+    restart: unless-stopped
+
+  classify-backend:
+    image: classify-backend:v3.0.0-rc1
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+      platforms:
+        - linux/amd64
+    environment:
+      PORT: "8000"
+      DATABASE_URL: sqlite:////app/data/toxicity_rc1_test.db
+      ALLOWED_ORIGINS: http://127.0.0.1:15173,http://localhost:15173
+      API_KEY: ${FRONTEND_BACKEND_API_KEY:-local-rc1-frontend-api-key}
+      INSTAGRAM_ANALYSIS_ENABLED: "false"
+      TRANSLATION_PROVIDER: ${TRANSLATION_PROVIDER:-mymemory}
+      TRANSLATION_API_URL: https://api.mymemory.translated.net/get
+      TRANSLATION_TIMEOUT: "20"
+      V3_MULTILINGUAL_MODEL_ENABLED: "true"
+      V3_MULTILINGUAL_MODE: service
+      V3_MULTILINGUAL_SERVICE_URL: http://classify-multilingual:8001
+      V3_MULTILINGUAL_SERVICE_API_KEY: ${V3_MULTILINGUAL_SERVICE_API_KEY:-local-rc1-internal-svc-key}
+      V3_MULTILINGUAL_TIMEOUT: "30"
+    volumes:
+      - classify_v3_test_data:/app/data
+    ports:
+      - "18000:8000"
+    networks:
+      - classify_v3_net
+    depends_on:
+      classify-multilingual:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=5)"]
+      interval: 20s
+      timeout: 10s
+      start_period: 45s
+      retries: 5
+    restart: unless-stopped
+
+  classify-frontend:
+    image: classify-frontend:v3.0.0-rc1
+    build:
+      context: .
+      dockerfile: Dockerfile.frontend
+      platforms:
+        - linux/amd64
+    environment:
+      PORT: "80"
+      BACKEND_URL: http://classify-backend:8000
+      API_KEY: ${FRONTEND_BACKEND_API_KEY:-local-rc1-frontend-api-key}
+    ports:
+      - "15173:80"
+    networks:
+      - classify_v3_net
+    depends_on:
+      classify-backend:
+        condition: service_healthy
+    restart: unless-stopped
+
+networks:
+  classify_v3_net:
+    driver: bridge
+
+volumes:
+  classify_v3_test_data:

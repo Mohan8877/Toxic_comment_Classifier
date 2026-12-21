@@ -6,7 +6,9 @@ __pycache__/
 .env
 .env.*
 !.env.example
+!.env.production.example
 .venv/
+.onnx_tools/
 venv/
 
 # Models
@@ -42,10 +44,18 @@ exp_v1_tuned.tar.gz
 *.pt
 *.safetensors
 *.bin
+*.onnx
+*.npy
 wandb/
 mlruns/
 reports/v3/*.html
 reports/v3/*.png
+reports/v3/**/screenshots/
+reports/v3/**/heldout_checkpoints/
+reports/v3/**/*dryrun/
+reports/v3/**/*.db
+reports/v3/**/local_inference_results.csv
+reports/v3/**/validation_error_analysis.csv
 R220325/
 
 # OS

@@ -25,9 +25,9 @@ def test_multilingual_migration_preserves_existing_rows_and_is_repeatable():
         row = connection.execute(text("SELECT * FROM comments WHERE id = 1")).mappings().one()
         migration_count = connection.execute(text("SELECT count(*) FROM schema_migrations")).scalar_one()
 
-    assert {"original_language", "language_code", "translated_comment", "translation_performed", "translation_provider"} <= columns
+    assert {"original_language", "language_code", "translated_comment", "translation_performed", "translation_provider", "session_id"} <= columns
     assert row["comment_text"] == "existing comment"
     assert row["toxicity_score"] == 0.2
     assert row["translation_performed"] == 0
-    assert migration_count == 1
+    assert migration_count == 2
     engine.dispose()

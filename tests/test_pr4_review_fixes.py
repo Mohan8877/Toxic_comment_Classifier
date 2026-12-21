@@ -100,6 +100,7 @@ class TestIdempotencyFingerprintAndConcurrency:
             db.close()
 
         client = TestClient(api_main.app)
+        client.get("/health")
         headers = {"X-Idempotency-Key": "idem-concurrent-99123"}
 
         def send_req(_):

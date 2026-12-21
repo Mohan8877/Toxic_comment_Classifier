@@ -22,53 +22,13 @@ from src.v3.config import (
     V3_TOXICITY_POLICY,
     is_v3_model_enabled,
 )
-from src.v3.dataset import normalize_multilingual_text
-
-
-class V3ModelDisabledError(RuntimeError):
-    """Raised when v3 inference is invoked while V3_MULTILINGUAL_MODEL_ENABLED=false."""
-
-
-class V3ModelUnavailableError(RuntimeError):
-    """Raised when v3 model artifacts are missing, unreadable, or invalid."""
-
-
-REQUIRED_ARTIFACT_FILES = (
-    "config.json",
-    "model.safetensors",
-    "tokenizer.json",
-    "tokenizer_config.json",
-    "calibrated_thresholds.json",
+from src.v3.thresholds import (
+    REQUIRED_ARTIFACT_FILES,
+    V3ModelDisabledError,
+    V3ModelUnavailableError,
+    load_and_validate_thresholds,
+    normalize_multilingual_text,
 )
-
-
-def load_and_validate_thresholds(model_path: str | Path) -> dict[str, float]:
-    """Load calibrated thresholds from JSON and validate label ordering and bounds."""
-    thresh_path = Path(model_path) / "calibrated_thresholds.json"
-    if not thresh_path.is_file():
-        raise V3ModelUnavailableError(f"Missing calibrated_thresholds.json in '{model_path}'.")
-    try:
-        raw = json.loads(thresh_path.read_text(encoding="utf-8"))
-    except Exception as exc:
-        raise V3ModelUnavailableError(f"Invalid calibrated_thresholds.json in '{model_path}': {exc}") from exc
-
-    if not isinstance(raw, dict):
-        raise V3ModelUnavailableError("calibrated_thresholds.json must be a JSON object.")
-
-    missing = [lbl for lbl in LABELS if lbl not in raw]
-    if missing:
-        raise V3ModelUnavailableError(f"calibrated_thresholds.json missing labels: {missing}")
-
-    validated: dict[str, float] = {}
-    for lbl in LABELS:
-        val = raw[lbl]
-        if isinstance(val, bool) or not isinstance(val, (int, float)) or not math.isfinite(float(val)):
-            raise V3ModelUnavailableError(f"Invalid threshold value for '{lbl}': {val!r}")
-        fval = float(val)
-        if not (0.0 < fval < 1.0):
-            raise V3ModelUnavailableError(f"Threshold for '{lbl}' out of (0, 1) bounds: {fval}")
-        validated[lbl] = fval
-    return validated
 
 
 class V3MultilingualPredictor:
@@ -228,8 +188,9 @@ class V3MultilingualPredictor:
 
                 for pos, orig_idx in enumerate(chunk_indices):
                     row = probs_batch[pos]
-                    prob_dict = {lbl: round(float(row[i]), 6) for i, lbl in enumerate(LABELS)}
-                    is_tox, activated = self._decide_toxic(prob_dict, thresholds)
+                    raw_probs = {lbl: float(row[i]) for i, lbl in enumerate(LABELS)}
+                    is_tox, activated = self._decide_toxic(raw_probs, thresholds)
+                    prob_dict = {lbl: round(raw_probs[lbl], 6) for lbl in LABELS}
                     lang = languages[orig_idx] if languages and orig_idx < len(languages) else None
                     results[orig_idx] = {
                         "original_comment": comments[orig_idx],

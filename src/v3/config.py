@@ -37,6 +37,24 @@ def is_v3_model_enabled() -> bool:
     }
 
 
+def get_v3_mode() -> str:
+    """Return 'service' (default) or 'local' for v3 multilingual inference."""
+    mode = os.getenv("V3_MULTILINGUAL_MODE", "service").strip().lower()
+    return mode if mode in {"service", "local"} else "service"
+
+
+def get_v3_service_url() -> str:
+    return os.getenv("V3_MULTILINGUAL_SERVICE_URL", "").strip().rstrip("/")
+
+
+def get_v3_service_api_key() -> str:
+    return os.getenv("V3_MULTILINGUAL_SERVICE_API_KEY", "").strip()
+
+
+def get_v3_timeout() -> float:
+    return max(1.0, float(os.getenv("V3_MULTILINGUAL_TIMEOUT", "30")))
+
+
 def load_v3_config() -> dict:
     """Load the declarative v3.0 experiment configuration."""
     if not V3_CONFIG_PATH.exists():

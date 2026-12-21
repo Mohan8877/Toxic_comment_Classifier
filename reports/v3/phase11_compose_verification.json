@@ -1,0 +1,75 @@
+{
+  "initial_cold_multilingual_s": 6.516,
+  "p50_ms": 397.57,
+  "p95_ms": 1218.62,
+  "throughput_c_per_s": 1.71,
+  "concurrent_6_statuses": [
+    200,
+    200,
+    200,
+    200,
+    200,
+    200
+  ],
+  "outage_multilingual_status": 503,
+  "outage_single_comment_status": 200,
+  "recovery_multilingual_status": 200,
+  "stats": {
+    "idle": {
+      "toxic_dl-classify-frontend-1": {
+        "cpu": "0.00%",
+        "mem": "10.93MiB / 7.428GiB"
+      },
+      "toxic_dl-classify-backend-1": {
+        "cpu": "0.17%",
+        "mem": "250.4MiB / 7.428GiB"
+      },
+      "toxic_dl-classify-multilingual-1": {
+        "cpu": "0.14%",
+        "mem": "246MiB / 7.428GiB"
+      }
+    },
+    "loaded": {
+      "toxic_dl-classify-frontend-1": {
+        "cpu": "0.00%",
+        "mem": "11.06MiB / 7.428GiB"
+      },
+      "toxic_dl-classify-backend-1": {
+        "cpu": "0.14%",
+        "mem": "234.3MiB / 7.428GiB"
+      },
+      "toxic_dl-classify-multilingual-1": {
+        "cpu": "0.20%",
+        "mem": "592MiB / 7.428GiB"
+      }
+    },
+    "warm": {
+      "toxic_dl-classify-frontend-1": {
+        "cpu": "0.00%",
+        "mem": "5.156MiB / 7.428GiB"
+      },
+      "toxic_dl-classify-backend-1": {
+        "cpu": "25.01%",
+        "mem": "305.4MiB / 7.428GiB"
+      },
+      "toxic_dl-classify-multilingual-1": {
+        "cpu": "20.76%",
+        "mem": "560.4MiB / 7.428GiB"
+      }
+    },
+    "concurrent": {
+      "toxic_dl-classify-frontend-1": {
+        "cpu": "0.00%",
+        "mem": "5.34MiB / 7.428GiB"
+      },
+      "toxic_dl-classify-backend-1": {
+        "cpu": "0.16%",
+        "mem": "294.1MiB / 7.428GiB"
+      },
+      "toxic_dl-classify-multilingual-1": {
+        "cpu": "0.15%",
+        "mem": "813.4MiB / 7.428GiB"
+      }
+    }
+  }
+}

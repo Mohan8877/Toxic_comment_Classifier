@@ -102,7 +102,7 @@
       "source_dataset": "roman_urdu_hatespeech",
       "rows": 9983,
       "languages": 1,
-      "toxic_known": 9983,
+      "toxic_known": 7986,
       "toxic_positive": 3717
     },
     {
@@ -337,8 +337,8 @@
       "validation": 799,
       "test": 1997,
       "toxic_positive": 3717,
-      "toxic_negative": 6266,
-      "toxic_known": 9983,
+      "toxic_negative": 4269,
+      "toxic_known": 7986,
       "code_mixed": 4
     },
     {
@@ -356,11 +356,11 @@
   "labels": [
     {
       "label": "toxic",
-      "known_count": 358037,
-      "unknown_count": 0,
+      "known_count": 356040,
+      "unknown_count": 1997,
       "positive_count": 74888,
-      "negative_count": 283149,
-      "imbalance_neg_per_pos": 3.78
+      "negative_count": 281152,
+      "imbalance_neg_per_pos": 3.75
     },
     {
       "label": "severe_toxic",

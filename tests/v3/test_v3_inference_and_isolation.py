@@ -161,6 +161,7 @@ def test_v3_multilingual_makes_zero_translation_calls_and_isolates_v2_features(t
     predictor = V3MultilingualPredictor(model_path=str(model_dir), require_enabled=True)
 
     monkeypatch.setenv("V3_MULTILINGUAL_MODEL_ENABLED", "true")
+    monkeypatch.setenv("V3_MULTILINGUAL_MODE", "local")
     with (
         patch("src.v3.router.get_v3_predictor", return_value=predictor),
         patch("src.multilingual_pipeline.predict_multilingual_comment", side_effect=AssertionError("v2 translation should not run")),
@@ -187,3 +188,55 @@ def test_v3_multilingual_makes_zero_translation_calls_and_isolates_v2_features(t
         r_ig = client.post("/analyze/video", json={"url": "https://www.instagram.com/reel/TEST123/"})
         assert r_ig.status_code == 503
         assert "Instagram" in str(r_ig.json())
+
+
+def test_threshold_boundary_and_rounding_never_flips_decision(tmp_path):
+    model_dir = _create_tiny_local_xlmr_dir(
+        tmp_path / "boundary_v3",
+        thresholds={
+            "toxic": 0.75,
+            "severe_toxic": 0.80,
+            "obscene": 0.80,
+            "threat": 0.80,
+            "insult": 0.80,
+            "identity_hate": 0.75,
+        },
+    )
+    pred = V3MultilingualPredictor(model_path=str(model_dir), require_enabled=False, decision_policy="toxic_head")
+    pred._ensure_loaded()
+
+    import math
+
+    # Verify exact boundary 0.749999, 0.750000, 0.750001 and 0.7499996 (rounds to 0.750000!)
+    # logit(p) = log(p / (1 - p))
+    for prob_val, expected_toxic in [
+        (0.749999, False),
+        (0.7499996, False),
+        (0.750000, True),
+        (0.750001, True),
+    ]:
+        logit_val = math.log(prob_val / (1.0 - prob_val))
+        fake_logits = torch.tensor([[logit_val, -5.0, -5.0, -5.0, -5.0, -5.0]], dtype=torch.float32)
+
+        class _FakeOut:
+            logits = fake_logits
+
+        with patch.object(pred._model, "forward", return_value=_FakeOut()):
+            res = pred.predict_one_detailed("hello world")
+            assert res["is_toxic"] is expected_toxic, f"Failed boundary for p={prob_val}"
+
+    # Verify all 6 label thresholds independently for activated_labels
+    for idx, lbl in enumerate(LABELS):
+        t_val = pred._thresholds[lbl]
+        for delta, should_activate in [(-1e-6, False), (1e-6, True)]:
+            p_target = t_val + delta
+            l_val = math.log(p_target / (1.0 - p_target))
+            logits_vec = [-5.0] * len(LABELS)
+            logits_vec[idx] = l_val
+
+            class _FakeOut2:
+                logits = torch.tensor([logits_vec], dtype=torch.float32)
+
+            with patch.object(pred._model, "forward", return_value=_FakeOut2()):
+                res = pred.predict_one_detailed("hello world")
+                assert (lbl in res["activated_labels"]) is should_activate

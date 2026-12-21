@@ -19,6 +19,9 @@ class TranslationHealthResponse(BaseModel):
     configured: bool
     reachable: bool
     supported_languages: List[str]
+    mode: str = "translation"
+    v3_enabled: bool = False
+    model_id: str | None = None
 
 
 class PredictRequest(BaseModel):
@@ -49,15 +52,21 @@ class MultilingualPredictResponse(BaseModel):
     detected_language: str
     detected_language_code: str
     language_confidence: float | None = Field(default=None, ge=0.0, le=1.0)
-    translated_comment: str
+    translated_comment: str | None = None
     translation_performed: bool
     translation_provider: str
     translation_status: Literal["translated", "not_required"]
     processing_language: str = "en"
     categories: Dict[str, float]
+    thresholds: Dict[str, float] | None = None
+    activated_labels: List[str] | None = None
     toxicity_score: float = Field(..., ge=0.0, le=1.0)
     is_toxic: bool
     moderation_action: str
+    decision_policy: str | None = None
+    was_truncated: bool | None = None
+    latency_ms: float | None = None
+    selected_language: str | None = None
     model_version: str = "distilbert_tuned_experimental"
     classified_at: datetime
     persistence_status: Literal["saved", "not_saved"]

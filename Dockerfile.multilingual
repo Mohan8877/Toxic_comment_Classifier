@@ -1,0 +1,37 @@
+FROM python:3.12-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PORT=8001 \
+    HF_HUB_OFFLINE=1 \
+    TRANSFORMERS_OFFLINE=1 \
+    V3_INFERENCE_RUNTIME=pytorch \
+    V3_MODEL_PATH=/app/models/multilingual_experiments/v3/classify_v3_xlmr \
+    V3_TOXICITY_POLICY=toxic_head \
+    MULTILINGUAL_SERVICE_MAX_BATCH_SIZE=16 \
+    V3_MAX_CONCURRENCY=2
+
+WORKDIR /app
+
+RUN groupadd --gid 10001 appuser && \
+    useradd --uid 10001 --gid appuser --shell /bin/bash --create-home appuser
+
+COPY requirements-multilingual-service.txt /app/requirements-multilingual-service.txt
+RUN pip install --no-cache-dir -r /app/requirements-multilingual-service.txt
+
+# Copy trained XLM-RoBERTa artifacts once with non-root ownership (no chmod/chown duplication)
+COPY --chown=appuser:appuser models/multilingual_experiments/v3/classify_v3_xlmr /app/models/multilingual_experiments/v3/classify_v3_xlmr
+
+# Copy only required source packages for isolated multilingual inference
+COPY --chown=appuser:appuser src/__init__.py src/config.py src/language_detection.py src/metrics.py src/multilingual_pipeline.py src/translation.py /app/src/
+COPY --chown=appuser:appuser src/v3 /app/src/v3
+COPY --chown=appuser:appuser services/multilingual /app/services/multilingual
+
+USER appuser
+
+EXPOSE 8001
+
+HEALTHCHECK --interval=30s --timeout=10s --start-period=20s --retries=3 \
+    CMD python -c "import os, urllib.request; urllib.request.urlopen(f'http://127.0.0.1:{os.getenv(\"PORT\", \"8001\")}/health', timeout=5)"
+
+CMD ["sh", "-c", "uvicorn services.multilingual.main:app --host 0.0.0.0 --port ${PORT:-8001} --workers 1"]

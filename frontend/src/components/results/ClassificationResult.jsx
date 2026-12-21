@@ -34,8 +34,9 @@ function formatLabel(label) {
 function getAdaptiveTheme(result) {
   const action = result?.moderation_action;
   const isToxic = Boolean(result?.is_toxic);
+  const hasExplicitPolicy = Boolean(result?.decision_policy);
 
-  if (action === 'flag') {
+  if (action === 'flag' || (hasExplicitPolicy && !isToxic && action === 'hide_and_flag')) {
     return {
       panelClass: 'caution',
       pillClass: 'caution',
@@ -48,7 +49,7 @@ function getAdaptiveTheme(result) {
     };
   }
 
-  if (isToxic || action === 'hide_and_flag') {
+  if (isToxic || (!hasExplicitPolicy && action === 'hide_and_flag')) {
     return {
       panelClass: 'toxic',
       pillClass: 'toxic',
@@ -82,7 +83,9 @@ export default function ClassificationResult({ result, multilingual = false }) {
   const score = Number(result.toxicity_score ?? 0);
   const categories = result.categories || {};
   const action = formatLabel(result.moderation_action || 'unknown');
-  const flaggedLabels = LABELS.filter((l) => Number(categories[l] ?? 0) >= 0.5);
+  const flaggedLabels = Array.isArray(result.activated_labels)
+    ? result.activated_labels
+    : LABELS.filter((l) => Number(categories[l] ?? 0) >= Number(result.thresholds?.[l] ?? 0.5));
   const theme = getAdaptiveTheme(result);
   const VerdictIcon = theme.Icon;
 
@@ -195,32 +198,57 @@ export default function ClassificationResult({ result, multilingual = false }) {
         <div className="neu-card">
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.9rem' }}>
             <Globe size={17} color="#3B82F6" />
-            <strong style={{ fontSize: '0.95rem' }}>TTL Language &amp; Translation Details</strong>
+            <strong style={{ fontSize: '0.95rem' }}>
+              {result.translation_performed || result.translated_comment
+                ? 'TTL Language & Translation Details'
+                : 'Multilingual Model & Language Details'}
+            </strong>
           </div>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.6rem', marginBottom: '1rem' }}>
             <span className="status-pill info">
               Detected: {result.detected_language} ({result.detected_language_code})
             </span>
+            {result.selected_language && (
+              <span className="status-pill neutral">
+                Selected: {result.selected_language}
+              </span>
+            )}
             <span className="status-pill neutral">
-              Translation: {formatLabel(result.translation_status)}
+              {result.translation_performed || result.translated_comment
+                ? `Translation: ${formatLabel(result.translation_status)}`
+                : 'Direct Native Inference'}
             </span>
             <span className="status-pill neutral">
-              Provider: {result.translation_provider}
+              {result.translation_performed || result.translated_comment
+                ? `Provider: ${result.translation_provider}`
+                : `Model: XLM-RoBERTa (${result.model_version || 'classify_v3_xlmr'})`}
             </span>
+            {typeof result.latency_ms === 'number' && Number.isFinite(result.latency_ms) && (
+              <span className="status-pill neutral">
+                Processing Time: {result.latency_ms.toFixed(1)} ms
+              </span>
+            )}
           </div>
-          <div className="grid-2">
+          {!isToxic && flaggedLabels.length > 0 && result.decision_policy && (
+            <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginBottom: '0.85rem' }}>
+              Note: Category thresholds ({flaggedLabels.map(formatLabel).join(', ')}) were exceeded while the overall {result.decision_policy} decision remained non-toxic.
+            </p>
+          )}
+          <div className={result.translated_comment ? 'grid-2' : undefined}>
             <div className="neu-inset" style={{ padding: '0.95rem 1.1rem' }}>
               <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: '0.35rem' }}>
                 Original Comment
               </div>
               <p style={{ fontSize: '0.9rem', wordBreak: 'break-word' }}>{result.original_comment}</p>
             </div>
-            <div className="neu-inset" style={{ padding: '0.95rem 1.1rem' }}>
-              <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: '0.35rem' }}>
-                Translated English Input
+            {result.translated_comment && (
+              <div className="neu-inset" style={{ padding: '0.95rem 1.1rem' }}>
+                <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: '0.35rem' }}>
+                  Translated English Input
+                </div>
+                <p style={{ fontSize: '0.9rem', wordBreak: 'break-word' }}>{result.translated_comment}</p>
               </div>
-              <p style={{ fontSize: '0.9rem', wordBreak: 'break-word' }}>{result.translated_comment}</p>
-            </div>
+            )}
           </div>
         </div>
       )}
@@ -245,7 +273,10 @@ export default function ClassificationResult({ result, multilingual = false }) {
         {LABELS.map((label) => {
           const val = Number(categories[label] ?? 0);
           const pct = `${(val * 100).toFixed(1)}%`;
-          const flagged = val >= 0.5;
+          const threshold = Number(result.thresholds?.[label] ?? 0.5);
+          const flagged = Array.isArray(result.activated_labels)
+            ? result.activated_labels.includes(label)
+            : val >= threshold;
           const barColor = flagged ? CATEGORY_COLORS[label] || '#EF4444' : '#22C55E';
           return (
             <div className="cat-row" key={label}>
@@ -270,7 +301,13 @@ export default function ClassificationResult({ result, multilingual = false }) {
           <div className="neu-inset" style={{ marginTop: '1rem', padding: '0.9rem 1rem', fontSize: '0.8rem', color: 'var(--text-secondary)', fontFamily: 'var(--font-mono)' }}>
             <div>Model Version: {result.model_version || 'distilbert_tuned_experimental'}</div>
             <div>Classified At: {result.classified_at || 'N/A'}</div>
-            <div>Decision Threshold: 0.5000 per label (sigmoid)</div>
+            {result.decision_policy && <div>Decision Policy: {result.decision_policy}</div>}
+            <div>
+              Decision Threshold:{' '}
+              {result.thresholds
+                ? LABELS.map((l) => `${l}=${Number(result.thresholds[l]).toFixed(2)}`).join(', ')
+                : '0.5000 per label (sigmoid)'}
+            </div>
           </div>
         )}
       </div>

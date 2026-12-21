@@ -1,0 +1,46 @@
+services:
+  classify-multilingual:
+    build:
+      context: .
+      dockerfile: Dockerfile.multilingual
+    container_name: classify-multilingual-v3-local
+    environment:
+      PORT: "8001"
+      V3_MODEL_PATH: /app/models/multilingual_experiments/v3/classify_v3_xlmr
+      V3_TOXICITY_POLICY: toxic_head
+      MULTILINGUAL_SERVICE_API_KEY: ${V3_MULTILINGUAL_SERVICE_API_KEY:-local-dev-v3-key}
+    ports:
+      - "8001:8001"
+    restart: unless-stopped
+
+  classify-backend:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    container_name: classify-backend-v3-local
+    environment:
+      PORT: "8000"
+      V3_MULTILINGUAL_MODEL_ENABLED: ${V3_MULTILINGUAL_MODEL_ENABLED:-false}
+      V3_MULTILINGUAL_MODE: service
+      V3_MULTILINGUAL_SERVICE_URL: http://classify-multilingual:8001
+      V3_MULTILINGUAL_SERVICE_API_KEY: ${V3_MULTILINGUAL_SERVICE_API_KEY:-local-dev-v3-key}
+      V3_MULTILINGUAL_TIMEOUT: "30"
+      INSTAGRAM_ANALYSIS_ENABLED: "false"
+    ports:
+      - "8000:8000"
+    depends_on:
+      - classify-multilingual
+    restart: unless-stopped
+
+  classify-frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile.frontend
+    container_name: classify-frontend-v3-local
+    environment:
+      BACKEND_URL: http://classify-backend:8000
+    ports:
+      - "3000:80"
+    depends_on:
+      - classify-backend
+    restart: unless-stopped

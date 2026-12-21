@@ -1,0 +1,11 @@
+{
+  "enabled": false,
+  "description": "Experimental language-specific toxic-head threshold candidates (isolated from calibrated_thresholds.json; NOT active in production).",
+  "fallback_global_toxic_threshold": 0.75,
+  "candidate_thresholds": {
+    "te": 0.10,
+    "ml": 0.14,
+    "ta": 0.53
+  },
+  "retain_global_for_unstable_or_calibrated": ["kn", "hin", "ur-roman", "en", "hi", "bn"]
+}
