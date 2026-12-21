@@ -21,8 +21,17 @@ def _add_multilingual_prediction_columns(connection) -> None:
             connection.exec_driver_sql(f'ALTER TABLE "comments" ADD COLUMN "{name}" {sql_type}')
 
 
+def _add_session_id_column(connection) -> None:
+    """Add nullable session_id column and index for anonymous session isolation."""
+    existing = {column["name"] for column in inspect(connection).get_columns("comments")}
+    if "session_id" not in existing:
+        connection.exec_driver_sql('ALTER TABLE "comments" ADD COLUMN "session_id" VARCHAR(128)')
+    connection.exec_driver_sql('CREATE INDEX IF NOT EXISTS "ix_comments_session_id" ON "comments" ("session_id")')
+
+
 _MIGRATIONS = (
     (1, "multilingual_prediction_metadata", _add_multilingual_prediction_columns),
+    (2, "anonymous_session_isolation", _add_session_id_column),
 )
 
 

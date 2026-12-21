@@ -22,3 +22,4 @@ class CommentPrediction(Base):
     translated_comment = Column(String, nullable=True)
     translation_performed = Column(Integer, default=0, nullable=False)
     translation_provider = Column(String, nullable=True)
+    session_id = Column(String(128), nullable=True, index=True)

@@ -1,0 +1,48 @@
+{
+  "labels": [
+    "toxic",
+    "severe_toxic",
+    "obscene",
+    "threat",
+    "insult",
+    "identity_hate"
+  ],
+  "datasets_inspected": {
+    "data/processed/train.csv": {
+      "sampled_rows": 20000,
+      "unique_harmonized_rows": 19998,
+      "toxic_rate": 0.1044,
+      "languages": {
+        "en": 19998
+      },
+      "label_counts": {
+        "toxic": 1953,
+        "severe_toxic": 209,
+        "obscene": 1074,
+        "threat": 76,
+        "insult": 988,
+        "identity_hate": 155
+      },
+      "char_length_p50": 203,
+      "char_length_p95": 1375
+    },
+    "data/processed/val.csv": {
+      "sampled_rows": 15957,
+      "unique_harmonized_rows": 15956,
+      "toxic_rate": 0.1033,
+      "languages": {
+        "en": 15956
+      },
+      "label_counts": {
+        "toxic": 1543,
+        "severe_toxic": 145,
+        "obscene": 834,
+        "threat": 44,
+        "insult": 768,
+        "identity_hate": 140
+      },
+      "char_length_p50": 205,
+      "char_length_p95": 1368
+    }
+  }
+}

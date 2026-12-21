@@ -4,6 +4,8 @@ import hashlib
 import json
 import logging
 import os
+import re
+import secrets
 import uuid
 from collections import OrderedDict
 from concurrent.futures import ThreadPoolExecutor
@@ -41,6 +43,13 @@ from src.config import ALLOWED_ORIGINS, DEFAULT_API_HOST, DEFAULT_API_PORT, LOG_
 from src.metrics import calculate_toxicity_score, determine_moderation_action, uptime_seconds
 from src.predict import ModelUnavailableError, load_model, load_tokenizer, predict_comment
 from src.multilingual_pipeline import predict_multilingual_comment
+from src.v3.config import is_v3_model_enabled
+from src.v3.predict import V3ModelDisabledError, V3ModelUnavailableError
+from src.v3.router import (
+    V3ServiceUnavailableError,
+    check_v3_multilingual_readiness,
+    classify_comment_v3_or_fallback,
+)
 from src.translation import TranslationError, provider_readiness
 from database.models import CommentPrediction
 
@@ -86,6 +95,57 @@ app.add_middleware(
     allow_headers=["Content-Type", "X-API-Key", "X-Idempotency-Key"],
 )
 
+SESSION_COOKIE_NAME = "classify_session"
+_SESSION_ID_RE = re.compile(r"^[A-Za-z0-9_-]{32,128}$")
+_SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 30
+
+
+def _is_secure_cookie(request: Request) -> bool:
+    override = os.getenv("SESSION_COOKIE_SECURE", "auto").strip().lower()
+    if override in {"1", "true", "yes", "on"}:
+        return True
+    if override in {"0", "false", "no", "off"}:
+        return False
+    forwarded_proto = request.headers.get("x-forwarded-proto", "").split(",")[0].strip().lower()
+    return forwarded_proto == "https" or request.url.scheme == "https"
+
+
+def _get_session_id(request: Request) -> str:
+    session_id = getattr(request.state, "session_id", None)
+    if isinstance(session_id, str) and _SESSION_ID_RE.match(session_id):
+        return session_id
+    candidate = request.cookies.get(SESSION_COOKIE_NAME)
+    if isinstance(candidate, str) and _SESSION_ID_RE.match(candidate):
+        request.state.session_id = candidate
+        return candidate
+    fresh = secrets.token_urlsafe(32)
+    request.state.session_id = fresh
+    request.state.issue_session_cookie = True
+    return fresh
+
+
+@app.middleware("http")
+async def anonymous_session_middleware(request: Request, call_next):
+    candidate = request.cookies.get(SESSION_COOKIE_NAME)
+    if isinstance(candidate, str) and _SESSION_ID_RE.match(candidate):
+        request.state.session_id = candidate
+        request.state.issue_session_cookie = False
+    else:
+        request.state.session_id = secrets.token_urlsafe(32)
+        request.state.issue_session_cookie = True
+    response = await call_next(request)
+    if getattr(request.state, "issue_session_cookie", False):
+        response.set_cookie(
+            key=SESSION_COOKIE_NAME,
+            value=request.state.session_id,
+            max_age=_SESSION_MAX_AGE_SECONDS,
+            path="/",
+            httponly=True,
+            samesite="lax",
+            secure=_is_secure_cookie(request),
+        )
+    return response
+
 _IDEMPOTENCY_LOCK = RLock()
 _IDEMPOTENCY_CACHE: OrderedDict[str, tuple[float, str, dict]] = OrderedDict()
 _IDEMPOTENCY_INFLIGHT: dict[str, tuple[str, Event]] = {}
@@ -110,17 +170,14 @@ def _prune_expired_video_jobs(now: float) -> None:
 def _build_idempotency_scope(
     endpoint: str,
     key: str | None,
-    request: Request | None = None,
-    x_api_key: str | None = None,
+    session_id: str | None = None,
 ) -> str | None:
     if not key:
         return None
-    if x_api_key:
-        caller = hashlib.sha256(x_api_key.encode("utf-8")).hexdigest()[:12]
-    elif request is not None and request.client is not None and request.client.host:
-        caller = request.client.host
+    if session_id:
+        caller = hashlib.sha256(session_id.encode("utf-8")).hexdigest()[:16]
     else:
-        caller = "local"
+        caller = "anonymous"
     return f"{endpoint}:{caller}:{key}"
 
 
@@ -250,20 +307,23 @@ def health_check() -> HealthResponse:
 
 @app.get("/health/translations", response_model=TranslationHealthResponse)
 def translation_health_check() -> TranslationHealthResponse:
-    return TranslationHealthResponse(**provider_readiness())
+    return TranslationHealthResponse(**check_v3_multilingual_readiness())
 
 
 @app.get("/analytics", response_model=AnalyticsResponse, dependencies=[Depends(require_api_key)])
 def analytics(
+    request: Request,
     limit: int = Query(20, ge=1, le=100), offset: int = Query(0, ge=0, le=100000),
     sort_by: str = Query("newest", pattern="^(newest|oldest|score_high|score_low)$"),
     search: str = Query("", max_length=200),
     moderation_status: str = Query("all", pattern="^(all|allow|flag|hide_and_flag)$"),
     db: Session = Depends(get_db),
 ) -> AnalyticsResponse:
-    """Return aggregates and a bounded recent history page from persisted predictions."""
-    total = db.query(CommentPrediction).count()
-    history_query = db.query(CommentPrediction)
+    """Return aggregates and a bounded recent history page scoped to the caller's anonymous session."""
+    session_id = _get_session_id(request)
+    session_filter = CommentPrediction.session_id == session_id
+    total = db.query(CommentPrediction).filter(session_filter).count()
+    history_query = db.query(CommentPrediction).filter(session_filter)
     if search:
         history_query = history_query.filter(CommentPrediction.comment_text.contains(search, autoescape=True))
     if moderation_status != "all":
@@ -282,7 +342,7 @@ def analytics(
         CommentPrediction.created_at,
         CommentPrediction.categories,
         CommentPrediction.toxicity_score,
-    ).yield_per(1000)
+    ).filter(session_filter).yield_per(1000)
     category_distribution = {label: 0 for label in ("toxic", "severe_toxic", "obscene", "threat", "insult", "identity_hate")}
     score_distribution = {f"{start / 10:.1f}–{(start + 1) / 10:.1f}": 0 for start in range(10)}
     toxic_count = 0
@@ -329,11 +389,11 @@ def predict(
     request: Request,
     db: Session = Depends(get_db),
     x_idempotency_key: str | None = Header(default=None, alias="X-Idempotency-Key"),
-    x_api_key: str | None = Header(default=None, alias="X-API-Key"),
 ) -> PredictResponse:
     if not req.comment.strip():
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Comment text cannot be empty.")
-    scoped_key = _build_idempotency_scope("predict", x_idempotency_key, request, x_api_key)
+    session_id = _get_session_id(request)
+    scoped_key = _build_idempotency_scope("predict", x_idempotency_key, session_id=session_id)
     fingerprint = _build_request_fingerprint("predict", {"comment": req.comment})
     cached, inflight_ev = _acquire_idempotency_slot(scoped_key, fingerprint)
     if cached is not None:
@@ -362,6 +422,7 @@ def predict(
             toxicity_score=toxicity_score,
             categories=categories,
             moderation_status=moderation_action,
+            session_id=session_id,
         )
 
         resp = PredictResponse(
@@ -389,10 +450,9 @@ def predict_multilingual_legacy(
     request: Request,
     db: Session = Depends(get_db),
     x_idempotency_key: str | None = Header(default=None, alias="X-Idempotency-Key"),
-    x_api_key: str | None = Header(default=None, alias="X-API-Key"),
 ) -> MultilingualPredictResponse:
     """Backward-compatible alias for the canonical multilingual endpoint."""
-    return _predict_multilingual(req, db, x_idempotency_key=x_idempotency_key, request=request, x_api_key=x_api_key)
+    return _predict_multilingual(req, db, x_idempotency_key=x_idempotency_key, request=request)
 
 
 @app.post("/predict/multilingual", response_model=MultilingualPredictResponse, dependencies=[Depends(require_api_key), Depends(enforce_prediction_rate_limit)])
@@ -401,9 +461,8 @@ def predict_multilingual(
     request: Request,
     db: Session = Depends(get_db),
     x_idempotency_key: str | None = Header(default=None, alias="X-Idempotency-Key"),
-    x_api_key: str | None = Header(default=None, alias="X-API-Key"),
 ) -> MultilingualPredictResponse:
-    return _predict_multilingual(req, db, x_idempotency_key=x_idempotency_key, request=request, x_api_key=x_api_key)
+    return _predict_multilingual(req, db, x_idempotency_key=x_idempotency_key, request=request)
 
 
 def _predict_multilingual(
@@ -412,9 +471,9 @@ def _predict_multilingual(
     *,
     x_idempotency_key: str | None = None,
     request: Request | None = None,
-    x_api_key: str | None = None,
 ) -> MultilingualPredictResponse:
-    scoped_key = _build_idempotency_scope("multi", x_idempotency_key, request, x_api_key)
+    session_id = _get_session_id(request) if request is not None else None
+    scoped_key = _build_idempotency_scope("multi", x_idempotency_key, session_id=session_id)
     fingerprint = _build_request_fingerprint("multi", {"comment": req.comment, "language": req.language})
     cached, inflight_ev = _acquire_idempotency_slot(scoped_key, fingerprint)
     if cached is not None:
@@ -422,10 +481,16 @@ def _predict_multilingual(
     stored_payload: dict | None = None
     try:
         try:
-            result = predict_multilingual_comment(req.comment, req.language)
+            if is_v3_model_enabled():
+                result = classify_comment_v3_or_fallback(req.comment, req.language)
+            else:
+                result = predict_multilingual_comment(req.comment, req.language)
         except TranslationError as exc:
             logger.warning("Multilingual translation unavailable: %s", exc)
             raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="Translation service is unavailable; no classification was produced.") from exc
+        except (V3ServiceUnavailableError, V3ModelUnavailableError, V3ModelDisabledError) as exc:
+            logger.warning("Multilingual v3 service unavailable (%s)", type(exc).__name__)
+            raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="Multilingual model service is unavailable; no classification was produced.") from exc
         except (FileNotFoundError, ModelUnavailableError) as exc:
             logger.error("Multilingual classification model is unavailable (%s)", type(exc).__name__)
             raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="Classification model is unavailable; no classification was produced.") from exc
@@ -447,6 +512,7 @@ def _predict_multilingual(
             translated_comment=result["translated_comment"],
             translation_performed=result["translation_performed"],
             translation_provider=result["translation_provider"],
+            session_id=session_id,
         )
 
         resp = MultilingualPredictResponse(
@@ -454,16 +520,22 @@ def _predict_multilingual(
             detected_language=result["detected_language"],
             detected_language_code=result["detected_language_code"],
             language_confidence=result["language_confidence"],
-            translated_comment=result["translated_comment"],
+            translated_comment=result.get("translated_comment"),
             translation_performed=result["translation_performed"],
             translation_provider=result["translation_provider"],
-            translation_status="translated" if result["translation_performed"] else "not_required",
-            processing_language="en",
+            translation_status=result.get("translation_status", "translated" if result["translation_performed"] else "not_required"),
+            processing_language=result.get("processing_language", "en"),
             categories=result["categories"],
+            thresholds=result.get("thresholds"),
+            activated_labels=result.get("activated_labels"),
             toxicity_score=result["toxicity_score"],
             is_toxic=result["is_toxic"],
             moderation_action=result["moderation_action"],
-            model_version=result["model_version"],
+            decision_policy=result.get("decision_policy"),
+            was_truncated=result.get("was_truncated"),
+            latency_ms=result.get("latency_ms"),
+            selected_language=result.get("selected_language"),
+            model_version=result.get("model_version", "distilbert_tuned_experimental"),
             classified_at=datetime.now(timezone.utc),
             persistence_status=persistence_status,
         )
@@ -506,7 +578,12 @@ def _instagram_disabled_response_if_applicable(url: str) -> JSONResponse | None:
     dependencies=[Depends(require_api_key), Depends(enforce_prediction_rate_limit)],
     summary="Analyze toxicity of comments on a YouTube or Instagram video",
 )
-def analyze_video(req: VideoAnalyzeRequest) -> VideoAnalyzeResponse | JSONResponse:
+def analyze_video(req: VideoAnalyzeRequest, request: Request) -> VideoAnalyzeResponse | JSONResponse:
+    session_id = _get_session_id(request)
+    return _execute_video_analysis(req, session_id=session_id)
+
+
+def _execute_video_analysis(req: VideoAnalyzeRequest, *, session_id: str | None = None) -> VideoAnalyzeResponse | JSONResponse:
     """
     Retrieve comments from the specified video URL and classify each one
     for toxicity using the existing DistilBERT model pipeline.
@@ -601,17 +678,17 @@ def analyze_video(req: VideoAnalyzeRequest) -> VideoAnalyzeResponse | JSONRespon
         replies_count=getattr(report, "replies_count", 0),
         language_distribution=getattr(report, "language_distribution", {}),
     )
-    response_obj.report_id = store_video_report(response_obj.model_dump())
+    response_obj.report_id = store_video_report(response_obj.model_dump(), session_id=session_id)
     return response_obj
 
 
-def _run_video_job(job_id: str, url: str, max_comments: int) -> None:
+def _run_video_job(job_id: str, url: str, max_comments: int, session_id: str | None = None) -> None:
     with _VIDEO_JOBS_LOCK:
         if job_id in _VIDEO_JOBS:
             _VIDEO_JOBS[job_id]["status"] = "running"
     try:
         req = VideoAnalyzeRequest(url=url, max_comments=max_comments)
-        res = analyze_video(req)
+        res = _execute_video_analysis(req, session_id=session_id)
         with _VIDEO_JOBS_LOCK:
             if job_id in _VIDEO_JOBS:
                 _VIDEO_JOBS[job_id]["status"] = "completed"
@@ -637,11 +714,12 @@ def _run_video_job(job_id: str, url: str, max_comments: int) -> None:
     dependencies=[Depends(require_api_key), Depends(enforce_prediction_rate_limit)],
     summary="Start an asynchronous video comment analysis job",
 )
-def create_video_analysis_job(req: VideoAnalyzeRequest) -> VideoJobResponse | JSONResponse:
+def create_video_analysis_job(req: VideoAnalyzeRequest, request: Request) -> VideoJobResponse | JSONResponse:
     disabled_resp = _instagram_disabled_response_if_applicable(req.url)
     if disabled_resp is not None:
         return disabled_resp
 
+    session_id = _get_session_id(request)
     job_id = uuid.uuid4().hex
     now = monotonic()
     with _VIDEO_JOBS_LOCK:
@@ -668,13 +746,14 @@ def create_video_analysis_job(req: VideoAnalyzeRequest) -> VideoJobResponse | JS
                 )
         _VIDEO_JOBS[job_id] = {
             "job_id": job_id,
+            "session_id": session_id,
             "status": "pending",
             "result": None,
             "error": None,
             "expires_at": now + _VIDEO_JOB_TTL_SECONDS,
         }
         _VIDEO_JOBS.move_to_end(job_id)
-    _VIDEO_JOB_EXECUTOR.submit(_run_video_job, job_id, req.url, req.max_comments)
+    _VIDEO_JOB_EXECUTOR.submit(_run_video_job, job_id, req.url, req.max_comments, session_id)
     return VideoJobResponse(job_id=job_id, status="pending")
 
 
@@ -684,12 +763,13 @@ def create_video_analysis_job(req: VideoAnalyzeRequest) -> VideoJobResponse | JS
     dependencies=[Depends(require_api_key)],
     summary="Poll status of an asynchronous video comment analysis job",
 )
-def get_video_analysis_job(job_id: str) -> VideoJobResponse:
+def get_video_analysis_job(job_id: str, request: Request) -> VideoJobResponse:
+    session_id = _get_session_id(request)
     now = monotonic()
     with _VIDEO_JOBS_LOCK:
         _prune_expired_video_jobs(now)
         job = _VIDEO_JOBS.get(job_id)
-    if job is None:
+    if job is None or job.get("session_id") != session_id:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Video analysis job not found or expired.")
     return VideoJobResponse(
         job_id=job["job_id"],
@@ -705,10 +785,11 @@ def get_video_analysis_job(job_id: str) -> VideoJobResponse:
     summary="Download a PDF moderation report for a completed video analysis",
     responses={200: {"content": {"application/pdf": {}}}},
 )
-def download_video_analysis_pdf(req: VideoPdfReportRequest) -> Response:
+def download_video_analysis_pdf(req: VideoPdfReportRequest, request: Request) -> Response:
     from src.pdf_report import build_video_analysis_pdf, get_video_report
 
-    report_data = get_video_report(req.report_id)
+    session_id = _get_session_id(request)
+    report_data = get_video_report(req.report_id, session_id=session_id)
     if report_data is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,

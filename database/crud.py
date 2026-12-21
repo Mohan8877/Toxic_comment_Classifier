@@ -17,6 +17,7 @@ def create_prediction_record(
     translated_comment: str | None = None,
     translation_performed: bool | None = None,
     translation_provider: str | None = None,
+    session_id: str | None = None,
 ) -> CommentPrediction:
     record = CommentPrediction(
         comment_text=comment_text,
@@ -28,6 +29,7 @@ def create_prediction_record(
         translated_comment=translated_comment,
         translation_performed=int(bool(translation_performed)) if translation_performed is not None else 0,
         translation_provider=translation_provider,
+        session_id=session_id,
     )
     db.add(record)
     db.commit()

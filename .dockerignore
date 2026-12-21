@@ -2,6 +2,7 @@
 .gitignore
 .github/
 .venv/
+.onnx_tools/
 venv/
 __pycache__/
 *.pyc
@@ -47,6 +48,12 @@ models/distilbert_tokenizer/
 models/distilbert_experiments/exp_v0/
 models/toxic_model.keras
 models/tokenizer.pkl
+models/multilingual_experiments/v3/classify_v3_xlmr.zip
+models/multilingual_experiments/v3/optimized/
+reports/
+*.zip
+*.onnx
+*.npy
 **/.ipynb_checkpoints/
 # Keep the active tuned model checkpoint available for runtime inference:
 # models/distilbert_experiments/exp_v1_tuned/

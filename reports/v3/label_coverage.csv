@@ -1,0 +1,7 @@
+label,known_count,unknown_count,positive_count,negative_count,imbalance_neg_per_pos
+toxic,356040,1997,74888,281152,3.75
+severe_toxic,159030,199007,1586,157444,99.27
+obscene,159030,199007,8407,150623,17.92
+threat,159030,199007,468,158562,338.81
+insult,166365,191672,15170,151195,9.97
+identity_hate,162344,195693,4708,157636,33.48

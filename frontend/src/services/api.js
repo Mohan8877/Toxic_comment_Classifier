@@ -15,6 +15,7 @@ export const LABELS = [
 const client = axios.create({
   baseURL: API_BASE,
   timeout: 45000,
+  withCredentials: true,
   headers: {
     'Content-Type': 'application/json',
     ...(API_KEY ? { 'X-API-Key': API_KEY } : {}),
@@ -78,12 +79,12 @@ export async function getTranslationHealth({ retries = 2 } = {}) {
       const status = err.response?.status;
       const transient = !status || status === 502 || status === 503 || status === 504;
       if (!transient || attempt === retries) {
-        return { status: 'unavailable', provider: 'none', supported_languages: [] };
+        return { status: 'unavailable', provider: 'none', supported_languages: [], connection_failed: !status };
       }
       await sleep(600 * (attempt + 1));
     }
   }
-  return { status: 'unavailable', provider: 'none', supported_languages: [] };
+  return { status: 'unavailable', provider: 'none', supported_languages: [], connection_failed: true };
 }
 
 export async function predictSingleComment(comment, { signal, idempotencyKey } = {}) {
@@ -127,10 +128,11 @@ export async function predictMultilingualComment(
     );
     return data;
   } catch (err) {
+    if (err.code === 'ECONNABORTED' || err.response?.status === 504) {
+      throw new Error('Analysis is taking longer than expected. Please try again.');
+    }
     if (err.response?.status === 503) {
-      throw new Error(
-        'Multilingual analysis is temporarily unavailable because the translation service could not be reached or authenticated. Please try again later.'
-      );
+      throw new Error('Multilingual analysis is temporarily unavailable. Please try again later.');
     }
     throw new Error(extractErrorMessage(err, 'Multilingual classification failed'));
   }

@@ -1,0 +1,42 @@
+{
+  "version": "3.0.0-alpha",
+  "labels": ["toxic", "severe_toxic", "obscene", "threat", "insult", "identity_hate"],
+  "default_threshold": 0.5,
+  "max_length": 192,
+  "seed": 42,
+  "candidate_models": [
+    {
+      "name": "xlm-roberta-base",
+      "params_millions": 278,
+      "languages": 100,
+      "role": "Primary production candidate (native Indic + international scripts)",
+      "recommended_lr": 2e-5,
+      "batch_size": 16
+    },
+    {
+      "name": "distilbert-base-multilingual-cased",
+      "params_millions": 135,
+      "languages": 104,
+      "role": "Lightweight CPU-friendly baseline for latency comparison",
+      "recommended_lr": 3e-5,
+      "batch_size": 32
+    },
+    {
+      "name": "google/muril-base-cased",
+      "params_millions": 237,
+      "languages": 17,
+      "role": "Indian-language + Romanized transliteration specialist",
+      "recommended_lr": 2e-5,
+      "batch_size": 16
+    }
+  ],
+  "training": {
+    "epochs": 3,
+    "warmup_ratio": 0.1,
+    "weight_decay": 0.01,
+    "fp16": true,
+    "use_pos_weight": true,
+    "early_stopping_patience": 2,
+    "metric_for_best_model": "macro_f1"
+  }
+}
